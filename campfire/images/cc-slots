@@ -1,0 +1,16 @@
+#!/bin/sh
+# cc-slots N: from now on at most N compilers run at once. 0 changes nothing.
+[ "$1" -gt 0 ] || exit 0
+for name in cc gcc; do
+  cat > /usr/local/bin/$name <<WRAPPER
+#!/bin/bash
+while :; do
+  for slot in \$(seq $1); do
+    exec 9> /tmp/cc-slot-\$slot
+    flock -n 9 && exec /usr/bin/$name "\$@"
+  done
+  sleep 0.2
+done
+WRAPPER
+  chmod +x /usr/local/bin/$name
+done

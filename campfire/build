@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
 # Builds the images under test: campfire/build [app ...] (default: all). ENGINE is docker or podman.
-# The native Road build needs about 1 GB for each core: BUILD_OPTIONS="--cpuset-cpus 0-3" limits it.
+# Spinel compiles one part for each CPU, about 1 GB each. CC_SLOTS=4 lets four run at a time.
 set -euo pipefail
 cd "$(dirname "$0")"
 engine=${ENGINE:-docker}
+tmp=$(mktemp -d); trap 'rm -rf "$tmp"' EXIT
 reference=once-campfire-verification:reference-90b3300 # built by campfire/setup
 all="rails sinatra rage roda roda-puma ractor road road-cruby rust c"
 
@@ -12,18 +13,39 @@ image() { # image NAME SOURCE [docker build arguments]
   "$engine" build ${BUILD_OPTIONS:-} -t "$name" --label "org.opencontainers.image.revision=$(git -C "$source" rev-parse HEAD)" "$@" "$source"
 }
 
+# Older Rails listed search results by time; current Rails and the harness list them by id. These ports
+# follow older Rails, so their images get the newer order. Nothing else in them changes.
+search_by_id() { # search_by_id NAME FILE 'text before ORDER BY' TABLE
+  "$engine" build -t "$1" -f - . <<DOCKERFILE
+FROM $1
+USER root
+RUN test "\$(grep -cF '$3ORDER BY $4.created_at DESC LIMIT' $2)" = 1 && sed -i 's/$3ORDER BY $4\.created_at DESC LIMIT/$3ORDER BY $4.id DESC LIMIT/' $2 && grep -F '$4.id DESC LIMIT' $2
+USER 1000:1000
+DOCKERFILE
+}
+
 for app in ${@:-$all}; do
   echo "== $app"
   case $app in
     rails) image once-campfire:app once-campfire ;;
     # Their assets come from the Rails revision they were ported from.
-    sinatra|rage|roda) image "once-campfire-$app:app" "once-campfire-$app" --build-arg "REFERENCE_IMAGE=$reference" ;;
+    sinatra|rage|roda)
+      image "once-campfire-$app:app" "once-campfire-$app" --build-arg "REFERENCE_IMAGE=$reference"
+      search_by_id "once-campfire-$app:app" lib/campfire/repo.rb '(idx.body match ?) ' messages ;;
     roda-puma)
       image once-campfire-roda-puma:base once-campfire-roda-puma
       image once-campfire-roda-puma:app once-campfire-roda-puma --build-arg APP_IMAGE=once-campfire-roda-puma:base \
         -f apps/once-campfire-roda-puma/bench/verification/App.Dockerfile ;;
-    ractor) image once-campfire-ractor:app once-campfire-ractor ;;
-    road) image once-campfire-road:app once-campfire-road ;;
+    ractor)
+      image once-campfire-ractor:app once-campfire-ractor
+      search_by_id once-campfire-ractor:app app/models/search.rb '' m ;;
+    road)
+      # A compiler wrapper that queues, when asked to. The parts and so the binary stay the same.
+      sed "s|^RUN bin/build\$|RUN sh /app/cc-slots ${CC_SLOTS:-0} \&\& bin/build|; s|^COPY \\. \\.\$|&\nCOPY --from=slots /cc-slots /app/cc-slots|" \
+        apps/once-campfire-road/Dockerfile > "$tmp/Dockerfile"
+      cp images/cc-slots "$tmp/"
+      "$engine" build ${BUILD_OPTIONS:-} -t once-campfire-road:app -f "$tmp/Dockerfile" --build-context "slots=$tmp" \
+        --label "org.opencontainers.image.revision=$(git -C apps/once-campfire-road rev-parse HEAD)" apps/once-campfire-road ;;
     road-cruby) image once-campfire-road-cruby:app once-campfire-road -f images/road-cruby.Dockerfile ;;
     rust) git -C apps/once-campfire-rust submodule update --init --depth 1; image campfire-rust:app once-campfire-rust ;;
     c) image once-campfire-c:app once-campfire-c -f images/c.Dockerfile ;;
