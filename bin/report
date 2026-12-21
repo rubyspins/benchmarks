@@ -1,0 +1,58 @@
+#!/usr/bin/env ruby
+# Markdown tables from saved results: bin/report LABEL. Medians over rounds, per pass.
+require "json"
+
+label = ARGV.fetch(0) { abort "usage: bin/report LABEL" }
+DIR = File.expand_path("../results/#{label}/campfire", __dir__)
+NAMES = {
+  "rails" => "Rails", "sinatra" => "Sinatra (Falcon)", "rage" => "Rage", "roda" => "Roda (Falcon)",
+  "roda-puma" => "Roda (Puma)", "ractor" => "Ractors (Falcon)", "road-cruby" => "**Road, CRuby**",
+  "road" => "**Road, native**", "rust" => "Rust", "c" => "C"
+}
+ROUTES = {
+  "room_show" => "Room", "messages_page" => "Messages", "sidebar" => "Sidebar", "search" => "Search",
+  "post_message" => "Post", "avatar" => "Avatar", "static_css" => "CSS", "up" => "/up"
+}
+
+def median(values)
+  sorted = values.compact.sort
+  return if sorted.empty?
+  middle = sorted.size / 2
+  sorted.size.odd? ? sorted[middle] : (sorted[middle - 1] + sorted[middle]) / 2.0
+end
+
+def rows(run) = Dir["#{DIR}/#{run}/*-[0-9]*.json"].map { |file| JSON.parse(File.read(file)) }.group_by { |row| row["app"] }
+def number(value) = value ? value.round.to_s.gsub(/(?<=\d)(?=(\d{3})+$)/, ",") : "–"
+
+def table(title, columns, lines)
+  puts "\n### #{title}\n\n| App | #{columns.join(" | ")} |", "|---|#{"---:|" * columns.size}"
+  lines.each { |name, cells| puts "| #{name} | #{cells.join(" | ")} |" }
+end
+
+# "17,900 / 18,100": one median for each pass.
+def passes(runs, app, &pick) = runs.map { |run| number(median((run[app] || []).filter_map(&pick))) }.join(" / ")
+
+{"http" => "Requests per second", "mixed" => "Reads per second with 10 posts a second"}.each do |kind, title|
+  runs = Dir["#{DIR}/#{kind}-[0-9]*"].sort.map { |dir| rows(File.basename(dir)) }
+  next if runs.empty?
+  key = kind == "http" ? "http" : "mixed_http"
+  apps = NAMES.keys.select { |app| runs.any? { |run| run[app] } }
+  routes = ROUTES.select { |route, _| runs.any? { |run| run.values.flatten.any? { |row| row[key].any? { |s| s["route"] == route } } } }
+  sample = ->(row, route) { row[key].find { |s| s["route"] == route } }
+  table(title, routes.values, apps.map { |app| [NAMES[app], routes.keys.map { |route| passes(runs, app) { |row| sample.(row, route)&.fetch("rps") } }] })
+  table("#{title}: p99, ms", routes.values, apps.map do |app|
+    [NAMES[app], routes.keys.map { |route| runs.map { |run| median((run[app] || []).filter_map { |row| sample.(row, route)&.dig("latency", "p99_ms") })&.round(1) || "–" }.join(" / ") }]
+  end)
+  table("Memory after the run, MB", ["PSS"], apps.map { |app| [NAMES[app], [passes(runs, app) { |row| row["memory_mb"] }]] }) if kind == "http"
+  samples = runs.flat_map(&:values).flatten.flat_map { |row| row[key] }
+  puts "\nHighest CPU steal #{samples.filter_map { |s| s["steal_percent"] }.max}%, highest load generator CPU #{samples.filter_map { |s| s["generator_cpu_percent"] }.max&.round}% of 400%."
+end
+
+cable = rows("cable")
+unless cable.empty?
+  counts = cable.values.flatten.flat_map { |row| row["cable"].map { |c| c["clients"] } }.uniq.sort
+  value = ->(app, count, *path) { median(cable[app].filter_map { |row| row["cable"].find { |c| c["clients"] == count }&.dig(*path) }) }
+  table("Action Cable", counts.flat_map { |n| ["#{n}: p50 ms", "#{n}: p99 ms", "#{n}: messages/s"] }, (NAMES.keys & cable.keys).map do |app|
+    [NAMES[app], counts.flat_map { |n| [value.(app, n, "latency", "all_clients", "p50_ms"), value.(app, n, "latency", "all_clients", "p99_ms"), value.(app, n, "throughput", "delivered_msgs_per_sec")].map { |v| v&.round(1) || "–" } }]
+  end)
+end
