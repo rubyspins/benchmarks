@@ -1,0 +1,4 @@
+#!/usr/bin/env bash
+# The binary from `bundle exec road build server.rb -o build/feed`.
+cd "$(dirname "$0")"
+BIND=$HOST IDLE_TIMEOUT=75 exec build/feed

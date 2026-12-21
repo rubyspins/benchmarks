@@ -1,0 +1,37 @@
+[submodule "campfire/apps/once-campfire"]
+	path = campfire/apps/once-campfire
+	url = https://github.com/basecamp/once-campfire.git
+[submodule "campfire/apps/once-campfire-sinatra"]
+	path = campfire/apps/once-campfire-sinatra
+	url = https://github.com/jpcamara/once-campfire-sinatra.git
+[submodule "campfire/apps/once-campfire-rage"]
+	path = campfire/apps/once-campfire-rage
+	url = https://github.com/jpcamara/once-campfire-rage.git
+[submodule "campfire/apps/once-campfire-roda"]
+	path = campfire/apps/once-campfire-roda
+	url = https://github.com/jpcamara/once-campfire-roda.git
+[submodule "campfire/apps/once-campfire-roda-puma"]
+	path = campfire/apps/once-campfire-roda-puma
+	url = https://github.com/makevoid/once-campfire-roda.git
+[submodule "campfire/apps/once-campfire-ractor"]
+	path = campfire/apps/once-campfire-ractor
+	url = https://github.com/tobi/campfire-once-ruby-ractor.git
+[submodule "campfire/apps/once-campfire-road"]
+	path = campfire/apps/once-campfire-road
+	url = https://github.com/rubyspins/spin-campfire.git
+[submodule "campfire/apps/once-campfire-rust"]
+	path = campfire/apps/once-campfire-rust
+	url = https://github.com/basecamp/once-campfire-rust.git
+[submodule "campfire/apps/once-campfire-c"]
+	path = campfire/apps/once-campfire-c
+	url = https://github.com/basecamp/once-campfire-c.git
+[submodule "campfire/apps/once-campfire-verification"]
+	path = campfire/apps/once-campfire-verification
+	url = https://github.com/basecamp/once-campfire-verification.git
+	ignore = dirty
+[submodule "server12/challenge"]
+	path = server12/challenge
+	url = https://github.com/arjaythedev/twelve-dollar-server-challenge.git
+[submodule "desk/workshop-desk"]
+	path = desk/workshop-desk
+	url = https://github.com/rubyspins/workshop-desk.git

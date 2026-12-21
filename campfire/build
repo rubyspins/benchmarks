@@ -1,0 +1,31 @@
+#!/usr/bin/env bash
+# Builds the images under test: campfire/build [app ...] (default: all). ENGINE is docker or podman.
+set -euo pipefail
+cd "$(dirname "$0")"
+engine=${ENGINE:-docker}
+reference=once-campfire-verification:reference-90b3300 # built by campfire/setup
+all="rails sinatra rage roda roda-puma ractor road road-cruby rust c"
+
+image() { # image NAME SOURCE [docker build arguments]
+  local name=$1 source=apps/$2; shift 2
+  "$engine" build -t "$name" --label "org.opencontainers.image.revision=$(git -C "$source" rev-parse HEAD)" "$@" "$source"
+}
+
+for app in ${@:-$all}; do
+  echo "== $app"
+  case $app in
+    rails) image once-campfire:app once-campfire ;;
+    # Their assets come from the Rails revision they were ported from.
+    sinatra|rage|roda) image "once-campfire-$app:app" "once-campfire-$app" --build-arg "REFERENCE_IMAGE=$reference" ;;
+    roda-puma)
+      image once-campfire-roda-puma:base once-campfire-roda-puma
+      image once-campfire-roda-puma:app once-campfire-roda-puma --build-arg APP_IMAGE=once-campfire-roda-puma:base \
+        -f apps/once-campfire-roda-puma/bench/verification/App.Dockerfile ;;
+    ractor) image once-campfire-ractor:app once-campfire-ractor ;;
+    road) image once-campfire-road:app once-campfire-road ;;
+    road-cruby) image once-campfire-road-cruby:app once-campfire-road -f images/road-cruby.Dockerfile ;;
+    rust) git -C apps/once-campfire-rust submodule update --init --depth 1; image campfire-rust:app once-campfire-rust ;;
+    c) image once-campfire-c:app once-campfire-c -f images/c.Dockerfile ;;
+    *) echo "unknown app: $app" >&2; exit 1 ;;
+  esac
+done

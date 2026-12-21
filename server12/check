@@ -1,0 +1,14 @@
+#!/usr/bin/env bash
+# The challenge's 42 checks against our Road app on a fresh database: server12/check cruby|native
+set -euo pipefail
+cd "$(dirname "$0")"
+runtime=${1:?usage: server12/check cruby|native}
+[ -f challenge/seed/feed.db ] || bash challenge/seed/make-seed.sh
+dir=$(mktemp -d); cp challenge/seed/feed.db "$dir/feed.db"
+export SQLITE_PATH=$dir/feed.db JWT_SECRET=twelve-dollar-challenge HOST=127.0.0.1 PORT=${PORT:-4612}
+road/start-$runtime > "$dir/server.log" 2>&1 &
+server=$!
+trap 'kill $server 2>/dev/null; wait $server 2>/dev/null; rm -rf "$dir"' EXIT
+for _ in $(seq 100); do curl -sf "http://$HOST:$PORT/health" >/dev/null && up=1 && break; sleep 0.1; done
+[ "${up:-}" ] || { echo "the server did not start"; tail -20 "$dir/server.log"; exit 1; }
+bash challenge/test/test.sh "http://$HOST:$PORT" || { tail -20 "$dir/server.log"; exit 1; }

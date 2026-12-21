@@ -1,0 +1,19 @@
+#!/usr/bin/env bash
+# One full measurement: campfire/run LABEL [harness options]. Linux, 8 CPUs, not as root.
+# Reads and posts, the mixed profile and Cable, each PASSES times (default 2), into results/LABEL/campfire/.
+set -euo pipefail
+root=$(cd "$(dirname "$0")/.." && pwd)
+label=${1:?usage: campfire/run LABEL [harness options]}; shift
+out=$root/results/$label/campfire
+apps=${APPS:-rails,sinatra,rage,roda,roda-puma,ractor,road-cruby,road,rust,c}
+mkdir -p "$out"
+{ date -u; uname -a; lscpu; free -m; } > "$out/machine.txt"
+cd "$root/campfire/apps/once-campfire-verification"
+umask 000
+bench() { bin/benchmark --apps "$apps" --cpus 0-3 --client-cpus 4-7 "$@"; }
+bench --preflight --rounds 2 --output "$out/preflight" "$@"
+for pass in $(seq "${PASSES:-2}"); do
+  bench --output "$out/http-$pass" "$@"
+  bench --output "$out/mixed-$pass" --mixed-write-rate 10 "$@"
+done
+bench --output "$out/cable" --cable 100,500,1000 --rounds 2 "$@"

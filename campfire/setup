@@ -1,0 +1,7 @@
+#!/usr/bin/env bash
+# Patches the harness, builds its load generator and creates the seed. Once per machine.
+set -euo pipefail
+cd "$(dirname "$0")/apps/once-campfire-verification"
+git apply --reverse --check ../../harness.patch 2>/dev/null || git apply ../../harness.patch
+[ -x loadgen/target/release/loadgen ] || "${ENGINE:-docker}" run --rm -v "$PWD/loadgen:/src" -w /src docker.io/library/rust:1.98.1-trixie cargo build --release --locked
+[ -d fixtures/default ] || bin/seed

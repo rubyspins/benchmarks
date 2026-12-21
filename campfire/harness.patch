@@ -1,0 +1,191 @@
+diff --git a/bench/compare.rb b/bench/compare.rb
+index 9e1f15f..e0f13e9 100644
+--- a/bench/compare.rb
++++ b/bench/compare.rb
+@@ -11,7 +11,7 @@ repo = File.expand_path("..", __dir__)
+ workspace = File.dirname(repo)
+ work = File.join(repo, "tmp/bench")
+ options = { apps: "rails,django,laravel,express,elixir,go,rust,c", rounds: 3, duration: 8, concurrencies: "16", port: 25130,
+-  workspace: workspace, seed: File.join(repo, "fixtures/default"), preflight: false, keep_runtime: false, mixed_write_rate: 0,
++  workspace: workspace, seed: File.join(repo, "fixtures/default"), preflight: false, keep_runtime: false, mixed_write_rate: 0, cable: "",
+   loadgen: ENV.fetch("LOADGEN", File.join(repo, "loadgen/target/release/loadgen")),
+   env_file: ENV.fetch("BENCH_ENV_FILE", File.join(repo, "fixtures/default/reference.env")),
+   output: File.join(work, "results", "#{Time.now.utc.strftime('%Y%m%d-%H%M%S')}-#{Process.pid}"), cpus: "8-11", client_cpus: "12-15",
+@@ -29,7 +29,7 @@ OptionParser.new do |parser|
+ end.parse!
+ raise "use at least two rounds" unless options[:rounds] >= 2
+ apps = options[:apps].split(",")
+-allowed = %w[rails django laravel express express-bun elixir go rust c cpp]
++allowed = %w[rails django laravel express express-bun elixir go rust c cpp sinatra rage roda roda-puma ractor road road-cruby]
+ raise "apps must be nonempty, unique and supported" unless !apps.empty? && apps.uniq == apps && apps.all? { |app| allowed.include?(app) }
+ selected_routes = options[:routes].split(",")
+ raise "unknown or empty route selection" unless !selected_routes.empty? && (selected_routes - %w[room_show messages_page sidebar search avatar static_css up post_message]).empty?
+@@ -40,7 +40,10 @@ if mixed
+   selected_routes &= %w[room_show messages_page sidebar search]
+   raise "mixed profile requires a read route" if selected_routes.empty?
+ end
+-runtimes = apps.to_h { |app| [app, app == "express-bun" ? "express" : app] }
++cable_clients = options[:cable].split(",").map { |value| Integer(value) }
++selected_routes = [] if cable_clients.any?
++raise "cable is its own profile" if cable_clients.any? && mixed
++runtimes = apps.to_h { |app| [app, { "express-bun" => "express", "road-cruby" => "road" }.fetch(app, app)] }
+ env_name = ->(app) { app.upcase.tr("-", "_") }
+ labels = JSON.parse(File.read(File.join(options[:seed], "labels.json")))
+ original_seed_sha = Digest::SHA256.file(File.join(options[:seed], "db/production.sqlite3")).hexdigest
+@@ -50,8 +53,10 @@ base = "http://127.0.0.1:#{options[:port]}"
+ raise "output already exists: #{options[:output]}" if File.exist?(options[:output])
+ sample_number = 0
+ fixture_env = File.readlines(options[:env_file], chomp: true).reject { |line| line.empty? || line.start_with?("#") }.to_h { |line| line.split("=", 2) }
++cpu_ticks = -> { File.foreach("/proc/stat").first.split.drop(1).first(8).map(&:to_i) }
+ lg = ->(*args) do
+   started = clock
++  ticks_before = cpu_ticks.call
+   cpu_before = Process.times
+   value =   if ENV["LOADGEN_DEBUG"]
+     output, errors, status = Open3.capture3("taskset", "-c", options[:client_cpus], options[:loadgen], *args)
+@@ -63,6 +68,8 @@ lg = ->(*args) do
+   end
+   if args.first == "http"
+     cpu_after = Process.times
++    ticks = cpu_ticks.call.zip(ticks_before).map { |after, before| after - before }
++    value["steal_percent"] = (100.0 * ticks[7] / [ticks.sum, 1].max).round(2)
+     value["generator_cpu_percent"] = 100.0 * (cpu_after.cutime + cpu_after.cstime - cpu_before.cutime - cpu_before.cstime) / (clock - started)
+     sample_number += 1
+     write_json(File.join(options[:output], "raw", "http-#{sample_number}.json"), value)
+@@ -74,7 +81,7 @@ results = []
+ metadata = { verification_revision: run("git", "-C", repo, "rev-parse", "HEAD").strip, response_validation: "route-contract-v1", started_at: Time.now.utc.iso8601, seed_sha256: original_seed_sha, server_cpus: options[:cpus],
+   client_cpus: options[:client_cpus], network: "host", gzip: true, duration: options[:duration],
+   concurrencies: options[:concurrencies], rounds: options[:rounds], loadgen_sha256: Digest::SHA256.file(options[:loadgen]).hexdigest,
+-  routes: selected_routes.join(","), profile: mixed ? "mixed-read-write-v1" : "read-and-post-v1",
++  routes: selected_routes.join(","), profile: cable_clients.any? ? "cable" : mixed ? "mixed-read-write-v1" : "read-and-post-v1",
+   mixed_writer: mixed ? {clients: 1, maximum_writes_per_second: options[:mixed_write_rate], room: write_room, catch_up: false} : nil, images: {}, image_labels: {}, source_revisions: {}, preflight_only: options[:preflight] }
+ sql = ->(db, query) do
+   readonly = query.match?(/\ASELECT/i)
+@@ -105,6 +112,10 @@ begin
+       FileUtils.mkdir_p(File.join(data, "logs"))
+       db = File.join(data, "db/production.sqlite3")
+       sql.call(db, "PRAGMA user_version=1;") if kind == "c"
++      contract_db = db
++      app_labels = labels
++      # This port imports the fixture into its own schema, whose foreign keys need every author to exist.
++      sql.call(db, "INSERT INTO users(id,name,role,status,created_at,updated_at) SELECT DISTINCT m.creator_id,'Deleted user',0,1,'1970-01-01 00:00:00','1970-01-01 00:00:00' FROM messages m LEFT JOIN users u ON u.id=m.creator_id WHERE u.id IS NULL;") if kind == "roda-puma"
+       sql.call(db, "UPDATE push_subscriptions SET endpoint = 'https://127.0.0.1:9/push/' || id; UPDATE webhooks SET url = 'http://127.0.0.1:9/hook/' || id;")
+       raise "invalid seed" unless sql.call(db, "SELECT COUNT(*) AS n FROM messages WHERE room_id=#{room}").first.fetch("n") > 50
+       initial_max_id = sql.call(db, "SELECT MAX(id) AS id FROM messages").first.fetch("id")
+@@ -126,6 +137,11 @@ begin
+       when "laravel" then {http: "FrankenPHP/Octane", jobs: "leased auxiliary SQLite", cable: "native ReactPHP"}
+       when "c" then {processes: 1, http_loops: config.fetch("CF_LOOPS", "affinity, capped at 4"), cache_bytes: config.fetch("CF_CACHE_BYTES", "67108864"), jobs: "in-process"}
+       when "cpp" then {processes: 1, page_cache_mb: config.fetch("CAMPFIRE_PAGE_CACHE_MB", "32"), cable: "native", jobs: "in-process"}
++      when "road" then {http_workers: config.fetch("WEB_CONCURRENCY"), threads: config.fetch("THREADS", "4"), runtime: app == "road" ? "Spinel native" : "CRuby", cable: "native", jobs: "forked jobs process"}
++      when "sinatra", "roda" then {http_workers: config.fetch("WEB_CONCURRENCY"), runtime: "Falcon", cable: "Redis"}
++      when "rage" then {http_workers: config.fetch("WEB_CONCURRENCY"), runtime: "Rage/Iodine"}
++      when "roda-puma" then {http_workers: config.fetch("WEB_CONCURRENCY"), threads: config.fetch("RAILS_MAX_THREADS"), jobs: "durable SQLite", cable: "native websocket"}
++      when "ractor" then {processes: 1, runtime: "Falcon in worker Ractors", jobs: "in-process", cable: "in-process"}
+       when "django" then {http_workers: config.fetch("WEB_WORKERS", config["REDIS_URL"].to_s.empty? ? "1" : "affinity, capped at 4"), runtime: "ASGI/Uvicorn", cable: "native", jobs: "leased auxiliary SQLite"}
+       end
+       unless %w[c cpp].include?(kind)
+@@ -149,15 +165,22 @@ begin
+         sleep 0.1
+       end
+       run("docker", "exec", "--user", "root", container, "chmod", "-R", "a+rwX", "/rails/storage/db")
++      if kind == "roda-puma"
++        db = File.join(data, "db/roda.sqlite3")
++        # Contracts still come from the Rails fixture. Only signed avatar URLs use this port's token format.
++        avatar = 'require_relative "lib/campfire"; puts Campfire::Tokens.new(ENV.fetch("SECRET_KEY_BASE")).generate(Integer(ARGV.fetch(0)), purpose: :avatar)'
++        app_labels = labels.merge("avatar_tokens.jason" => run("docker", "exec", container, "bundle", "exec", "ruby", "-e", avatar, labels.fetch("users.jason").to_s).strip)
++        raise "import changed the write-room fixture" unless sql.call(db, "SELECT COUNT(*) AS n FROM messages WHERE room_id=#{write_room}").first.fetch("n") == initial_messages
++      end
+       sleep 3 unless options[:preflight]
+       cookie = lg.call("login", "--base", base, "--email", labels.fetch("emails.david"), "--password", labels.fetch("passwords.all")).fetch("cookie")
+       scrape = lg.call("scrape", "--base", base, "--cookie", cookie, "--room", room.to_s)
+       # Browser metadata protects current apps; tokens remain optional for historical references.
+       csrf = scrape.fetch("csrf").to_s
+       routes = { "room_show" => "/rooms/#{room}", "messages_page" => "/rooms/#{room}/messages?before=#{labels.fetch('messages.busy_060')}",
+-        "sidebar" => "/users/me/sidebar", "search" => "/searches?q=coffee", "avatar" => "/users/#{labels.fetch('avatar_tokens.jason')}/avatar",
++        "sidebar" => "/users/me/sidebar", "search" => "/searches?q=coffee", "avatar" => "/users/#{app_labels.fetch('avatar_tokens.jason')}/avatar",
+         "static_css" => scrape.fetch("css"), "up" => "/up", "post_message" => nil }
+-      prepared = BenchmarkContracts.prepare(base, cookie, db, labels, scrape.fetch("css"), File.join(data, "contracts"))
++      prepared = BenchmarkContracts.prepare(base, cookie, contract_db, app_labels, scrape.fetch("css"), File.join(data, "contracts"))
+       contracts = prepared.fetch(:contracts)
+       preflight = prepared.fetch(:preflight)
+       row = { app: app, round: iteration + 1, preflight: preflight, http: [], mixed_http: [], load_start: File.read("/proc/loadavg").strip }
+@@ -207,14 +230,31 @@ begin
+           end
+         end
+       end
++      # Proportional set size, so pages shared between forked workers count once.
++      pss, = Open3.capture3("docker", "exec", container, "sh", "-c", "cat /proc/[0-9]*/smaps_rollup 2>/dev/null")
++      kilobytes = pss.scan(/^Pss:\s+(\d+)/).flatten.sum(&:to_i)
++      row[:memory_mb] = kilobytes.positive? ? (kilobytes / 1024.0).round(1) : nil
++      row[:cable] = options[:preflight] ? [] : cable_clients.map do |count|
++        value = lg.call("cable", "--base", base, "--cookie", cookie, "--room", room.to_s, "--csrf", csrf,
++          "--streams", scrape.fetch("streams").join(","), "--clients", count.to_s)
++        raise "#{app}: cable clients failed #{value}" unless value.fetch("ready") == count && value.fetch("failed").zero? && value.dig("latency", "post_errors").zero?
++        puts "#{app} round #{iteration + 1}: cable #{count} clients p50 #{value.dig('latency', 'all_clients', 'p50_ms')} ms, #{value.dig('throughput', 'delivered_msgs_per_sec')} msg/s"
++        STDOUT.flush
++        value
++      end
+       actual_messages = sql.call(db, "SELECT COUNT(*) AS n FROM messages WHERE room_id=#{write_room}").first.fetch("n")
+       raise "acknowledged HTTP write count mismatch" unless actual_messages - initial_messages == acknowledged_writes
+       raise "FTS entry missing" unless sql.call(db, "SELECT COUNT(*) AS n FROM messages WHERE id NOT IN (SELECT rowid FROM message_search_index)").first.fetch("n").zero?
+-      raise "rich text entry missing" unless sql.call(db, "SELECT COUNT(*) AS n FROM messages WHERE room_id=#{write_room} AND id>#{initial_max_id} AND id NOT IN (SELECT record_id FROM active_storage_attachments WHERE record_type='Message') AND id NOT IN (SELECT record_id FROM action_text_rich_texts WHERE record_type='Message' AND name='body')").first.fetch("n").zero?
++      raise "rich text entry missing" unless kind == "roda-puma" || sql.call(db, "SELECT COUNT(*) AS n FROM messages WHERE room_id=#{write_room} AND id>#{initial_max_id} AND id NOT IN (SELECT record_id FROM active_storage_attachments WHERE record_type='Message') AND id NOT IN (SELECT record_id FROM action_text_rich_texts WHERE record_type='Message' AND name='body')").first.fetch("n").zero?
+       raise "fixture corrupt" unless sql.call(db, "PRAGMA integrity_check;").first.values == ["ok"]
+-      richtext_posts = sql.call(db, "SELECT COUNT(*) AS n FROM messages m JOIN action_text_rich_texts rt ON rt.record_type='Message' AND rt.record_id=m.id AND rt.name='body' WHERE m.room_id=#{write_room} AND m.id>#{initial_max_id} AND rt.body LIKE '%bench write %'").first.fetch("n")
++      richtext_query = if kind == "roda-puma"
++        "SELECT COUNT(*) AS n FROM messages WHERE room_id=#{write_room} AND id>#{initial_max_id} AND body LIKE '%bench write %'"
++      else
++        "SELECT COUNT(*) AS n FROM messages m JOIN action_text_rich_texts rt ON rt.record_type='Message' AND rt.record_id=m.id AND rt.name='body' WHERE m.room_id=#{write_room} AND m.id>#{initial_max_id} AND rt.body LIKE '%bench write %'"
++      end
++      richtext_posts = sql.call(db, richtext_query).first.fetch("n")
+       raise "acknowledged message body missing" if richtext_posts != acknowledged_writes
+-      row[:post_write_audit] = AcknowledgedWrites.verify(db, write_room, write_audits, acknowledged_writes)
++      row[:post_write_audit] = AcknowledgedWrites.verify(db, write_room, write_audits, acknowledged_writes, schema: kind == "roda-puma" ? :roda : :rails)
+       row[:richtext_http_posts] = richtext_posts
+       row[:persisted_writes] = actual_messages - initial_messages
+       row[:load_end] = File.read("/proc/loadavg").strip
+@@ -235,7 +275,7 @@ begin
+     [app, values]
+   end
+   metadata[:complete] = true
+-  write_json(File.join(options[:output], mixed ? "mixed-summary.json" : "summary.json"), metadata: metadata,
++  write_json(File.join(options[:output], cable_clients.any? ? "cable-summary.json" : mixed ? "mixed-summary.json" : "summary.json"), metadata: metadata,
+     (mixed ? :mixed_results : :results) => summary)
+   puts JSON.pretty_generate(summary)
+ ensure
+diff --git a/bench/comparison_support.rb b/bench/comparison_support.rb
+index caf94e6..1fc3d1e 100644
+--- a/bench/comparison_support.rb
++++ b/bench/comparison_support.rb
+@@ -22,6 +22,8 @@ module BenchmarkSupport
+     FileUtils.mkdir_p(destination)
+     FileUtils.cp_r(File.join(seed, "db"), File.join(destination, "db"))
+     FileUtils.cp_r(File.join(seed, "storage"), File.join(destination, "files"))
++    # Containers run as different users; each needs to write its own disposable copy.
++    FileUtils.chmod_R("a+rwX", destination)
+   end
+ 
+   def mounts(paths)
+diff --git a/bench/validate_acks.rb b/bench/validate_acks.rb
+index e8b3b59..bdee32e 100644
+--- a/bench/validate_acks.rb
++++ b/bench/validate_acks.rb
+@@ -3,7 +3,7 @@ require "open3"
+ require "tempfile"
+ 
+ module AcknowledgedWrites
+-  def self.verify(database, room, files, expected)
++  def self.verify(database, room, files, expected, schema: :rails)
+     rows = files.flat_map { |path| File.foreach(path).map { |line| JSON.parse(line) } }
+     raise "Wrong acknowledgement count" unless rows.size == expected
+     raise "Invalid acknowledgement" unless rows.all? { |row| row["id"].is_a?(Integer) && row["id"] > 0 && /\Abench write [0-9a-f]+\z/.match?(row["token"].to_s) }
+@@ -21,8 +21,7 @@ module AcknowledgedWrites
+         SELECT COUNT(*) AS valid FROM acknowledged a CROSS JOIN messages m
+         WHERE m.id=a.id
+         AND m.room_id=#{Integer(room)}
+-        AND EXISTS(SELECT 1 FROM action_text_rich_texts rt WHERE rt.record_type='Message'
+-          AND rt.name='body' AND rt.record_id=m.id AND instr(rt.body,a.token)>0)
++        AND #{schema == :roda ? "instr(m.body,a.token)>0" : "EXISTS(SELECT 1 FROM action_text_rich_texts rt WHERE rt.record_type='Message' AND rt.name='body' AND rt.record_id=m.id AND instr(rt.body,a.token)>0)"}
+         AND EXISTS(SELECT 1 FROM message_search_index idx
+           WHERE idx.rowid=m.id AND instr(idx.body,a.token)>0)
+       SQL
