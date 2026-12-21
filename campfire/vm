@@ -1,0 +1,11 @@
+#!/bin/sh
+# Runs the harness in the Podman VM on a Mac: campfire/vm [harness options], from the repo's copy inside the VM.
+# <APP>_IMAGE and <APP>_BENCH_ENV pass through, such as ROAD_CRUBY_BENCH_ENV='{"THREADS":"0"}'.
+# The bench-runner image comes from agent-tools/handoffs/campfire/perf/bench-runner.Containerfile.
+root=$(cd "$(dirname "$0")/.." && pwd)
+flags=
+for name in $(env | sed -n 's/^\([A-Z_]*_\(IMAGE\|BENCH_ENV\)\)=.*/\1/p'); do flags="$flags -e $name"; done
+exec podman run --rm --network host --security-opt label=disable $flags -v "$root:$root" \
+  -v "/run/user/$(id -u)/podman/podman.sock:/run/podman/podman.sock" \
+  -w "$root/campfire/apps/once-campfire-verification" bench-runner \
+  sh -c 'umask 000; exec bin/benchmark --cpus 0-3 --client-cpus 4-7 "$@"' bench "$@"
