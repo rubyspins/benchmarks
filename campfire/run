@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # One full measurement: campfire/run LABEL [harness options]. Linux, 8 CPUs, not as root.
-# Reads and posts and the mixed profile, twice each, then Cable, into results/LABEL/campfire/.
+# Reads and posts, the mixed profile and pages at new addresses, twice each, then Cable, into results/LABEL/campfire/.
 # STEPS="http-1 mixed-1" runs only those. Check new images first: bin/benchmark --preflight in the harness.
 set -euo pipefail
 root=$(cd "$(dirname "$0")/.." && pwd)
@@ -19,10 +19,11 @@ step() {
   rm -rf "$dir"
   bench --output "$dir" "$@"
 }
-for name in ${STEPS:-http-1 mixed-1 http-2 mixed-2 cable}; do
+for name in ${STEPS:-http-1 mixed-1 uncached-1 http-2 mixed-2 uncached-2 cable}; do
   case $name in
     http-*) step "$name" "$@" ;;
     mixed-*) step "$name" --mixed-write-rate 10 "$@" ;;
+    uncached-*) step "$name" --unique_urls "$@" ;;
     cable) step cable --cable 100,500,1000 --rounds 2 "$@" ;;
   esac
 done

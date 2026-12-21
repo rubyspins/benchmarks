@@ -1,5 +1,5 @@
 diff --git a/bench/compare.rb b/bench/compare.rb
-index 9e1f15f..e0f13e9 100644
+index 9e1f15f..deebfc8 100644
 --- a/bench/compare.rb
 +++ b/bench/compare.rb
 @@ -11,7 +11,7 @@ repo = File.expand_path("..", __dir__)
@@ -7,7 +7,7 @@ index 9e1f15f..e0f13e9 100644
  work = File.join(repo, "tmp/bench")
  options = { apps: "rails,django,laravel,express,elixir,go,rust,c", rounds: 3, duration: 8, concurrencies: "16", port: 25130,
 -  workspace: workspace, seed: File.join(repo, "fixtures/default"), preflight: false, keep_runtime: false, mixed_write_rate: 0,
-+  workspace: workspace, seed: File.join(repo, "fixtures/default"), preflight: false, keep_runtime: false, mixed_write_rate: 0, cable: "",
++  workspace: workspace, seed: File.join(repo, "fixtures/default"), preflight: false, keep_runtime: false, mixed_write_rate: 0, cable: "", unique_urls: false,
    loadgen: ENV.fetch("LOADGEN", File.join(repo, "loadgen/target/release/loadgen")),
    env_file: ENV.fetch("BENCH_ENV_FILE", File.join(repo, "fixtures/default/reference.env")),
    output: File.join(work, "results", "#{Time.now.utc.strftime('%Y%m%d-%H%M%S')}-#{Process.pid}"), cpus: "8-11", client_cpus: "12-15",
@@ -20,19 +20,20 @@ index 9e1f15f..e0f13e9 100644
  raise "apps must be nonempty, unique and supported" unless !apps.empty? && apps.uniq == apps && apps.all? { |app| allowed.include?(app) }
  selected_routes = options[:routes].split(",")
  raise "unknown or empty route selection" unless !selected_routes.empty? && (selected_routes - %w[room_show messages_page sidebar search avatar static_css up post_message]).empty?
-@@ -40,7 +40,10 @@ if mixed
+@@ -40,7 +40,11 @@ if mixed
    selected_routes &= %w[room_show messages_page sidebar search]
    raise "mixed profile requires a read route" if selected_routes.empty?
  end
 -runtimes = apps.to_h { |app| [app, app == "express-bun" ? "express" : app] }
 +cable_clients = options[:cable].split(",").map { |value| Integer(value) }
 +selected_routes = [] if cable_clients.any?
++selected_routes &= %w[room_show messages_page sidebar search] if options[:unique_urls]
 +raise "cable is its own profile" if cable_clients.any? && mixed
 +runtimes = apps.to_h { |app| [app, { "express-bun" => "express", "road-cruby" => "road" }.fetch(app, app)] }
  env_name = ->(app) { app.upcase.tr("-", "_") }
  labels = JSON.parse(File.read(File.join(options[:seed], "labels.json")))
  original_seed_sha = Digest::SHA256.file(File.join(options[:seed], "db/production.sqlite3")).hexdigest
-@@ -50,8 +53,10 @@ base = "http://127.0.0.1:#{options[:port]}"
+@@ -50,8 +54,10 @@ base = "http://127.0.0.1:#{options[:port]}"
  raise "output already exists: #{options[:output]}" if File.exist?(options[:output])
  sample_number = 0
  fixture_env = File.readlines(options[:env_file], chomp: true).reject { |line| line.empty? || line.start_with?("#") }.to_h { |line| line.split("=", 2) }
@@ -43,7 +44,7 @@ index 9e1f15f..e0f13e9 100644
    cpu_before = Process.times
    value =   if ENV["LOADGEN_DEBUG"]
      output, errors, status = Open3.capture3("taskset", "-c", options[:client_cpus], options[:loadgen], *args)
-@@ -63,6 +68,8 @@ lg = ->(*args) do
+@@ -63,6 +69,8 @@ lg = ->(*args) do
    end
    if args.first == "http"
      cpu_after = Process.times
@@ -52,16 +53,16 @@ index 9e1f15f..e0f13e9 100644
      value["generator_cpu_percent"] = 100.0 * (cpu_after.cutime + cpu_after.cstime - cpu_before.cutime - cpu_before.cstime) / (clock - started)
      sample_number += 1
      write_json(File.join(options[:output], "raw", "http-#{sample_number}.json"), value)
-@@ -74,7 +81,7 @@ results = []
+@@ -74,7 +82,7 @@ results = []
  metadata = { verification_revision: run("git", "-C", repo, "rev-parse", "HEAD").strip, response_validation: "route-contract-v1", started_at: Time.now.utc.iso8601, seed_sha256: original_seed_sha, server_cpus: options[:cpus],
    client_cpus: options[:client_cpus], network: "host", gzip: true, duration: options[:duration],
    concurrencies: options[:concurrencies], rounds: options[:rounds], loadgen_sha256: Digest::SHA256.file(options[:loadgen]).hexdigest,
 -  routes: selected_routes.join(","), profile: mixed ? "mixed-read-write-v1" : "read-and-post-v1",
-+  routes: selected_routes.join(","), profile: cable_clients.any? ? "cable" : mixed ? "mixed-read-write-v1" : "read-and-post-v1",
++  routes: selected_routes.join(","), profile: cable_clients.any? ? "cable" : options[:unique_urls] ? "unique-urls" : mixed ? "mixed-read-write-v1" : "read-and-post-v1",
    mixed_writer: mixed ? {clients: 1, maximum_writes_per_second: options[:mixed_write_rate], room: write_room, catch_up: false} : nil, images: {}, image_labels: {}, source_revisions: {}, preflight_only: options[:preflight] }
  sql = ->(db, query) do
    readonly = query.match?(/\ASELECT/i)
-@@ -105,6 +112,10 @@ begin
+@@ -105,6 +113,10 @@ begin
        FileUtils.mkdir_p(File.join(data, "logs"))
        db = File.join(data, "db/production.sqlite3")
        sql.call(db, "PRAGMA user_version=1;") if kind == "c"
@@ -72,7 +73,7 @@ index 9e1f15f..e0f13e9 100644
        sql.call(db, "UPDATE push_subscriptions SET endpoint = 'https://127.0.0.1:9/push/' || id; UPDATE webhooks SET url = 'http://127.0.0.1:9/hook/' || id;")
        raise "invalid seed" unless sql.call(db, "SELECT COUNT(*) AS n FROM messages WHERE room_id=#{room}").first.fetch("n") > 50
        initial_max_id = sql.call(db, "SELECT MAX(id) AS id FROM messages").first.fetch("id")
-@@ -126,6 +137,11 @@ begin
+@@ -126,6 +138,11 @@ begin
        when "laravel" then {http: "FrankenPHP/Octane", jobs: "leased auxiliary SQLite", cable: "native ReactPHP"}
        when "c" then {processes: 1, http_loops: config.fetch("CF_LOOPS", "affinity, capped at 4"), cache_bytes: config.fetch("CF_CACHE_BYTES", "67108864"), jobs: "in-process"}
        when "cpp" then {processes: 1, page_cache_mb: config.fetch("CAMPFIRE_PAGE_CACHE_MB", "32"), cable: "native", jobs: "in-process"}
@@ -84,7 +85,7 @@ index 9e1f15f..e0f13e9 100644
        when "django" then {http_workers: config.fetch("WEB_WORKERS", config["REDIS_URL"].to_s.empty? ? "1" : "affinity, capped at 4"), runtime: "ASGI/Uvicorn", cable: "native", jobs: "leased auxiliary SQLite"}
        end
        unless %w[c cpp].include?(kind)
-@@ -149,15 +165,22 @@ begin
+@@ -149,15 +166,22 @@ begin
          sleep 0.1
        end
        run("docker", "exec", "--user", "root", container, "chmod", "-R", "a+rwX", "/rails/storage/db")
@@ -109,7 +110,16 @@ index 9e1f15f..e0f13e9 100644
        contracts = prepared.fetch(:contracts)
        preflight = prepared.fetch(:preflight)
        row = { app: app, round: iteration + 1, preflight: preflight, http: [], mixed_http: [], load_start: File.read("/proc/loadavg").strip }
-@@ -207,14 +230,31 @@ begin
+@@ -166,7 +190,7 @@ begin
+       unless options[:preflight]
+         routes.each do |name, path|
+           next unless selected_routes.include?(name)
+-          args = (path ? ["--path", path] : ["--post-room", write_room.to_s, "--csrf", csrf]) + ["--validate", contracts.fetch(name)]
++          args = (path ? ["--path", path, *(options[:unique_urls] ? ["--unique-urls", "1"] : [])] : ["--post-room", write_room.to_s, "--csrf", csrf]) + ["--validate", contracts.fetch(name)]
+           warm_audit = []
+           unless path
+             audit = File.join(data, "post-warmup-#{name}.jsonl")
+@@ -207,14 +231,31 @@ begin
            end
          end
        end
@@ -144,7 +154,7 @@ index 9e1f15f..e0f13e9 100644
        row[:richtext_http_posts] = richtext_posts
        row[:persisted_writes] = actual_messages - initial_messages
        row[:load_end] = File.read("/proc/loadavg").strip
-@@ -235,7 +275,7 @@ begin
+@@ -235,7 +276,7 @@ begin
      [app, values]
    end
    metadata[:complete] = true
@@ -189,3 +199,30 @@ index e8b3b59..bdee32e 100644
          AND EXISTS(SELECT 1 FROM message_search_index idx
            WHERE idx.rowid=m.id AND instr(idx.body,a.token)>0)
        SQL
+diff --git a/loadgen/src/main.rs b/loadgen/src/main.rs
+index e82a5fb..1c52f97 100644
+--- a/loadgen/src/main.rs
++++ b/loadgen/src/main.rs
+@@ -317,6 +317,8 @@ async fn http_window(a: &Args, start: Instant) -> Res<Value> {
+     let trace_path = a.opt("trace");
+     let validation_path = a.opt("validate");
+     let audit_path = a.opt("audit-writes");
++    // Every GET asks for an address nobody has asked for, so no server can have the page ready.
++    let unique_urls = a.num("unique-urls", 0u8) != 0;
+     let interval = a.num("interval-ms", 0u64);
+     if interval > 0 && (conc != 1 || post_room.is_none() || audit_path.is_none() || validation_path.is_none()) {
+         return Err("paced writes require one POST client, validation and an audit".into());
+@@ -387,7 +389,12 @@ async fn http_window(a: &Args, start: Instant) -> Res<Value> {
+                     None => {
+                         let mut h = vec![("cookie", cookie.clone())];
+                         h.push(("accept-encoding", accept_encoding.into()));
+-                        ("GET", path.clone(), h, Bytes::new())
++                        let asked = if unique_urls {
++                            format!("{path}{}n={}", if path.contains('?') { '&' } else { '?' }, nonce())
++                        } else {
++                            path.clone()
++                        };
++                        ("GET", asked, h, Bytes::new())
+                     }
+                 };
+                 let t0 = Instant::now();
