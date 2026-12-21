@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 # Builds the images under test: campfire/build [app ...] (default: all). ENGINE is docker or podman.
+# The native Road build needs about 1 GB for each core: BUILD_OPTIONS="--cpuset-cpus 0-3" limits it.
 set -euo pipefail
 cd "$(dirname "$0")"
 engine=${ENGINE:-docker}
@@ -8,7 +9,7 @@ all="rails sinatra rage roda roda-puma ractor road road-cruby rust c"
 
 image() { # image NAME SOURCE [docker build arguments]
   local name=$1 source=apps/$2; shift 2
-  "$engine" build -t "$name" --label "org.opencontainers.image.revision=$(git -C "$source" rev-parse HEAD)" "$@" "$source"
+  "$engine" build ${BUILD_OPTIONS:-} -t "$name" --label "org.opencontainers.image.revision=$(git -C "$source" rev-parse HEAD)" "$@" "$source"
 }
 
 for app in ${@:-$all}; do
