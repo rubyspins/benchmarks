@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # One full measurement: campfire/run LABEL [harness options]. Linux, 8 CPUs, not as root.
-# Reads and posts, the mixed profile and Cable, each PASSES times (default 2), into results/LABEL/campfire/.
+# Reads and posts and the mixed profile, twice each, then Cable, into results/LABEL/campfire/.
+# STEPS="http-1 mixed-1" runs only those. Check new images first: bin/benchmark --preflight in the harness.
 set -euo pipefail
 root=$(cd "$(dirname "$0")/.." && pwd)
 label=${1:?usage: campfire/run LABEL [harness options]}; shift
@@ -11,9 +12,17 @@ mkdir -p "$out"
 cd "$root/campfire/apps/once-campfire-verification"
 umask 000
 bench() { bin/benchmark --apps "$apps" --cpus 0-3 --client-cpus 4-7 "$@"; }
-bench --preflight --rounds 2 --output "$out/preflight" "$@"
-for pass in $(seq "${PASSES:-2}"); do
-  bench --output "$out/http-$pass" "$@"
-  bench --output "$out/mixed-$pass" --mixed-write-rate 10 "$@"
+# A finished step is kept and an interrupted one starts again, so a run can be stopped and resumed.
+step() {
+  local dir=$out/$1; shift
+  if grep -qs '"complete": true' "$dir"/*summary.json; then echo "== $dir: done"; return; fi
+  rm -rf "$dir"
+  bench --output "$dir" "$@"
+}
+for name in ${STEPS:-http-1 mixed-1 http-2 mixed-2 cable}; do
+  case $name in
+    http-*) step "$name" "$@" ;;
+    mixed-*) step "$name" --mixed-write-rate 10 "$@" ;;
+    cable) step cable --cable 100,500,1000 --rounds 2 "$@" ;;
+  esac
 done
-bench --output "$out/cable" --cable 100,500,1000 --rounds 2 "$@"
