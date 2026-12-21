@@ -58,7 +58,7 @@ def up(name)
   abort "#{name} is already up" if state["boxes"][name]
   prepare
   box = vultr("instance", "create", "--region=#{REGION}", "--plan=#{plan}", "--os=#{os}", "--label=bench-#{name}",
-    "--ssh-keys=#{state["key"]}", "--firewall-group-id=#{state["firewall"]}").fetch("instance")
+    "--ssh-keys=#{state["key"]}", "--firewall-group=#{state["firewall"]}").fetch("instance")
   state["boxes"][name] = {"id" => box.fetch("id"), "created" => Time.now.utc.to_s}
   save
   60.times do
