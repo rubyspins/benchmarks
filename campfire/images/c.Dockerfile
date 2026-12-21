@@ -7,7 +7,20 @@ RUN apt-get update -qq && apt-get install -y --no-install-recommends \
 WORKDIR /src
 COPY . .
 RUN for s in vendor/scripts/*.sh; do [ "$s" = vendor/scripts/filc.sh ] || bash "$s" || exit 1; done
-RUN make deps-build && make -j"$(nproc)" bench
+# libxcrypt's configure needs a macro from here.
+RUN apt-get update -qq && apt-get install -y --no-install-recommends libltdl-dev && rm -rf /var/lib/apt/lists/*
+# The steps of `make deps-build`, in its order, each its own layer.
+RUN bash vendor/probes/scripts/picohttpparser-clang.sh
+RUN bash vendor/probes/scripts/sqlite-clang.sh
+RUN bash vendor/probes/scripts/zlib-ng-clang.sh
+RUN bash vendor/probes/scripts/yyjson-clang.sh
+RUN bash vendor/probes/scripts/openssl-clang.sh
+RUN bash vendor/probes/scripts/libxcrypt-clang.sh
+RUN bash vendor/probes/scripts/gumbo-clang.sh
+RUN bash vendor/probes/scripts/qrcodegen-clang.sh
+RUN bash vendor/probes/scripts/nghttp2-clang.sh
+RUN bash vendor/probes/scripts/curl-clang.sh
+RUN make -j"$(nproc)" bench
 
 FROM docker.io/library/debian:trixie-slim
 WORKDIR /app
