@@ -1,12 +1,11 @@
 # Ruby Spins benchmarks
 
-Private until we choose what to publish. Every app is a submodule pinned to the commit we measured.
+Private until we choose what to publish. Campfire is our one benchmark for comparing frameworks, made as thorough as we can. The $12 server is for our own tuning. Every app is a submodule pinned to the commit we measured.
 
 | Workload | What it measures |
 | --- | --- |
 | [`campfire/`](campfire) | One chat app in ten versions, with [Basecamp's harness](https://github.com/basecamp/once-campfire-verification) |
 | [`server12/`](server12) | [The $12 server challenge](https://github.com/arjaythedev/twelve-dollar-server-challenge): how many users 1 vCPU and 2 GB can serve |
-| [`desk/`](desk) | [Workshop Desk](https://github.com/rubyspins/workshop-desk), a booking app in eight stacks |
 
 No results yet.
 
@@ -20,6 +19,13 @@ campfire/setup                   # patch the harness, build the load generator a
 campfire/build                   # all images, or: campfire/build road rust
 campfire/run 2026-12-21-vultr    # into results/
 ```
+
+| Profile | What it stands for |
+| --- | --- |
+| Basecamp's reads and posts | The same pages again and again: how fast an app hands out a page it has ready |
+| Mixed | The same, while someone posts ten times a second in another room |
+| New addresses (`--unique_urls`) | Pages nobody has ready: how fast an app builds and compresses one |
+| Cable | 100, 500 and 1,000 people connected to a room that gets messages |
 
 `campfire/harness.patch` registers the Ruby ports, reads the Puma Roda port's own schema, and records memory, CPU steal and Cable. The load, response checks and write audits are Basecamp's.
 

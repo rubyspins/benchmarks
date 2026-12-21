@@ -1,7 +1,7 @@
 #!/usr/bin/env ruby
 # Temporary Vultr boxes for the final runs. They bill by the hour until deleted, even when stopped.
 #
-#   bin/vps up campfire     create a box (also: loadgen, server12, desk)
+#   bin/vps up campfire     create a box (also: loadgen, server12)
 #   bin/vps allow server12 loadgen   let loadgen reach port 80 on server12
 #   bin/vps ssh campfire [command]
 #   bin/vps status          what we created and what the account holds
@@ -16,10 +16,9 @@ STATE = File.join(ROOT, ".vps/state.json")
 KEY = File.join(ROOT, ".vps/id_ed25519")
 REGION = "waw"
 UBUNTU = "2284" # 24.04 x64
-DEBIAN = "2625" # 13 x64
 BOXES = {
   "campfire" => ["vhp-8c-16gb-amd", UBUNTU], "loadgen" => ["vhp-8c-16gb-amd", UBUNTU],
-  "server12" => ["vhp-1c-2gb-amd", UBUNTU], "desk" => ["vhf-2c-4gb", DEBIAN]
+  "server12" => ["vhp-1c-2gb-amd", UBUNTU]
 }
 
 def vultr(*args)

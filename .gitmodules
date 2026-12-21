@@ -32,6 +32,3 @@
 [submodule "server12/challenge"]
 	path = server12/challenge
 	url = https://github.com/arjaythedev/twelve-dollar-server-challenge.git
-[submodule "desk/workshop-desk"]
-	path = desk/workshop-desk
-	url = https://github.com/rubyspins/workshop-desk.git
