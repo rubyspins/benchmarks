@@ -1,2 +1,4 @@
 loadgen OK
 u-main exit 0
+u-rest exit 0
+DONE
