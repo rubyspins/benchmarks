@@ -1,0 +1,82 @@
+{
+  "metadata": {
+    "verification_revision": "ec02debb3e44f40b8778a6a42db3c4515b2f9eaf",
+    "response_validation": "route-contract-v1",
+    "started_at": "2026-12-21T11:34:42Z",
+    "seed_sha256": "aad40ff64304d61995eac5e1523cac999f3abf4663a905c64d89012c4a07bb99",
+    "server_cpus": "0-3",
+    "client_cpus": "4-7",
+    "network": "host",
+    "gzip": true,
+    "duration": 8,
+    "concurrencies": "16",
+    "rounds": 2,
+    "loadgen_sha256": "35e05c79bf15778ccdddcbe5f1d21da723d2b9f0fbb8d633bf462c8d13bb3504",
+    "routes": "room_show,messages_page,sidebar,search",
+    "profile": "read-and-post-v1",
+    "mixed_writer": null,
+    "images": {
+      "road-cruby": "daec26d3d057d87a1f94f06c41735e652575b742fd44d2d1b5d58d4941a87d09"
+    },
+    "image_labels": {
+      "road-cruby": {
+        "io.buildah.version": "1.45.2",
+        "org.opencontainers.image.revision": "a6510666cda660b2c42d96b5b2017967c8d6b8d6"
+      }
+    },
+    "source_revisions": {
+      "road-cruby": {
+        "head": "a6510666cda660b2c42d96b5b2017967c8d6b8d6",
+        "dirty": false
+      }
+    },
+    "preflight_only": false,
+    "topology": {
+      "road-cruby": {
+        "http_workers": "3",
+        "threads": "0",
+        "runtime": "CRuby",
+        "cable": "native",
+        "jobs": "forked jobs process",
+        "response_cache_mb": "64"
+      }
+    },
+    "runtimes": {
+      "road-cruby": "road"
+    },
+    "complete": true
+  },
+  "results": {
+    "road-cruby": {
+      "room_show": {
+        "median_rps": 50111.600000000006,
+        "runs": [
+          48667.9,
+          51555.3
+        ]
+      },
+      "messages_page": {
+        "median_rps": 48140.95,
+        "runs": [
+          42782.4,
+          53499.5
+        ]
+      },
+      "sidebar": {
+        "median_rps": 66265.75,
+        "runs": [
+          63432.8,
+          69098.7
+        ]
+      },
+      "search": {
+        "median_rps": 53087.0,
+        "runs": [
+          52916.7,
+          53257.3
+        ]
+      },
+      "post_message": null
+    }
+  }
+}

@@ -1,0 +1,40 @@
+road-cruby round 1: room_show 16 clients 21705.9 req/s
+road-cruby round 1: messages_page 16 clients 21111.8 req/s
+road-cruby round 1: sidebar 16 clients 29233.7 req/s
+road-cruby round 1: search 16 clients 28506.6 req/s
+road-cruby round 2: room_show 16 clients 21603.2 req/s
+road-cruby round 2: messages_page 16 clients 23803.1 req/s
+road-cruby round 2: sidebar 16 clients 29254.9 req/s
+road-cruby round 2: search 16 clients 29136.1 req/s
+{
+  "road-cruby": {
+    "room_show": {
+      "median_rps": 21654.550000000003,
+      "runs": [
+        21705.9,
+        21603.2
+      ]
+    },
+    "messages_page": {
+      "median_rps": 22457.449999999997,
+      "runs": [
+        21111.8,
+        23803.1
+      ]
+    },
+    "sidebar": {
+      "median_rps": 29244.300000000003,
+      "runs": [
+        29233.7,
+        29254.9
+      ]
+    },
+    "search": {
+      "median_rps": 28821.35,
+      "runs": [
+        28506.6,
+        29136.1
+      ]
+    }
+  }
+}

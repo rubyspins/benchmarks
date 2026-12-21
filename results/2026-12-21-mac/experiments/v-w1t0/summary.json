@@ -1,0 +1,64 @@
+{
+  "metadata": {
+    "verification_revision": "ec02debb3e44f40b8778a6a42db3c4515b2f9eaf",
+    "response_validation": "route-contract-v1",
+    "started_at": "2026-12-21T10:39:47Z",
+    "seed_sha256": "aad40ff64304d61995eac5e1523cac999f3abf4663a905c64d89012c4a07bb99",
+    "server_cpus": "0-3",
+    "client_cpus": "4-7",
+    "network": "host",
+    "gzip": true,
+    "duration": 8,
+    "concurrencies": "16",
+    "rounds": 2,
+    "loadgen_sha256": "35e05c79bf15778ccdddcbe5f1d21da723d2b9f0fbb8d633bf462c8d13bb3504",
+    "routes": "post_message",
+    "profile": "read-and-post-v1",
+    "mixed_writer": null,
+    "images": {
+      "road-cruby": "b492b53b79e411c6476d552d0fde35d099d05b19f8fec5b7cd074d9fbeba34c1"
+    },
+    "image_labels": {
+      "road-cruby": {
+        "io.buildah.version": "1.45.2",
+        "org.opencontainers.image.revision": "a6510666cda660b2c42d96b5b2017967c8d6b8d6"
+      }
+    },
+    "source_revisions": {
+      "road-cruby": {
+        "head": "a6510666cda660b2c42d96b5b2017967c8d6b8d6",
+        "dirty": false
+      }
+    },
+    "preflight_only": false,
+    "topology": {
+      "road-cruby": {
+        "http_workers": "1",
+        "threads": "0",
+        "runtime": "CRuby",
+        "cable": "native",
+        "jobs": "forked jobs process",
+        "response_cache_mb": "64"
+      }
+    },
+    "runtimes": {
+      "road-cruby": "road"
+    },
+    "complete": true
+  },
+  "results": {
+    "road-cruby": {
+      "room_show": null,
+      "messages_page": null,
+      "sidebar": null,
+      "search": null,
+      "post_message": {
+        "median_rps": 1858.1999999999998,
+        "runs": [
+          1854.8,
+          1861.6
+        ]
+      }
+    }
+  }
+}

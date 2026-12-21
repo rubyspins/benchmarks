@@ -1,0 +1,6 @@
+rails round 1: room_show 16 clients 162.5 req/s
+rails round 1: messages_page 16 clients 224.5 req/s
+rails round 1: sidebar 16 clients 438.7 req/s
+rails round 1: search 16 clients 276.7 req/s
+sinatra round 1: room_show 16 clients 6288.9 req/s
+sinatra round 1: messages_page 16 clients 8865.2 req/s

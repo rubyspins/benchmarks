@@ -1,0 +1,25 @@
+road-cruby round 1: room_show 16 clients 1223.6 req/s
+road-cruby round 1: search 16 clients 3067.3 req/s
+road-cruby round 2: room_show 16 clients 1229.7 req/s
+road-cruby round 2: search 16 clients 3030.5 req/s
+{
+  "road-cruby": {
+    "room_show": {
+      "median_rps": 1226.65,
+      "runs": [
+        1223.6,
+        1229.7
+      ]
+    },
+    "messages_page": null,
+    "sidebar": null,
+    "search": {
+      "median_rps": 3048.9,
+      "runs": [
+        3067.3,
+        3030.5
+      ]
+    },
+    "post_message": null
+  }
+}

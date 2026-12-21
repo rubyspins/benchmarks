@@ -1,0 +1,78 @@
+c round 1: room_show 16 clients 44335.2 req/s
+c round 1: messages_page 16 clients 44583.1 req/s
+c round 1: sidebar 16 clients 52789.3 req/s
+c round 1: search 16 clients 50576.8 req/s
+road round 1: room_show 16 clients 29586.0 req/s
+road round 1: messages_page 16 clients 42497.7 req/s
+road round 1: sidebar 16 clients 73456.0 req/s
+road round 1: search 16 clients 70123.0 req/s
+road round 2: room_show 16 clients 29746.5 req/s
+road round 2: messages_page 16 clients 54066.9 req/s
+road round 2: sidebar 16 clients 73978.2 req/s
+road round 2: search 16 clients 64068.5 req/s
+c round 2: room_show 16 clients 43087.7 req/s
+c round 2: messages_page 16 clients 45692.2 req/s
+c round 2: sidebar 16 clients 51083.5 req/s
+c round 2: search 16 clients 50292.9 req/s
+{
+  "c": {
+    "room_show": {
+      "median_rps": 43711.45,
+      "runs": [
+        44335.2,
+        43087.7
+      ]
+    },
+    "messages_page": {
+      "median_rps": 45137.649999999994,
+      "runs": [
+        44583.1,
+        45692.2
+      ]
+    },
+    "sidebar": {
+      "median_rps": 51936.4,
+      "runs": [
+        52789.3,
+        51083.5
+      ]
+    },
+    "search": {
+      "median_rps": 50434.850000000006,
+      "runs": [
+        50576.8,
+        50292.9
+      ]
+    }
+  },
+  "road": {
+    "room_show": {
+      "median_rps": 29666.25,
+      "runs": [
+        29586.0,
+        29746.5
+      ]
+    },
+    "messages_page": {
+      "median_rps": 48282.3,
+      "runs": [
+        42497.7,
+        54066.9
+      ]
+    },
+    "sidebar": {
+      "median_rps": 73717.1,
+      "runs": [
+        73456.0,
+        73978.2
+      ]
+    },
+    "search": {
+      "median_rps": 67095.75,
+      "runs": [
+        70123.0,
+        64068.5
+      ]
+    }
+  }
+}

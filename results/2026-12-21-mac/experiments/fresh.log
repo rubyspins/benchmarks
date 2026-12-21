@@ -1,0 +1,4 @@
+daec26d3d057d87a1f94f06c41735e652575b742fd44d2d1b5d58d4941a87d09
+s-reuse exit 0 r1: room_show 48667.9;r1: messages_page 42782.4;r1: sidebar 63432.8;r1: search 52916.7;r2: room_show 51555.3;r2: messages_page 53499.5;r2: sidebar 69098.7;r2: search 53257.3;
+s-fresh exit 0 r1: room_show 34339.5;r1: messages_page 36068.8;r1: sidebar 42552.7;r1: search 42109.2;r2: room_show 34934.7;r2: messages_page 35732.1;r2: sidebar 42693.7;r2: search 42049.1;
+DONE

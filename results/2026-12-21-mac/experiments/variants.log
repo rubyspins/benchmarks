@@ -1,0 +1,6 @@
+w3t4 exit 0 clients 1581.0 req/s clients 1562.6 req/s  p99 [62.2, 67.8]
+w1t4 exit 0 clients 1939.6 req/s clients 1683.6 req/s  p99 [15.9, 21.4]
+w3t0 exit 0 clients 1814.4 req/s clients 1625.4 req/s  p99 [71.5, 77.1]
+w1t0 exit 0 clients 1854.8 req/s clients 1861.6 req/s  p99 [19.5, 20.1]
+w2t0 exit 0 clients 1689.1 req/s clients 2024.6 req/s  p99 [50.2, 54.7]
+DONE

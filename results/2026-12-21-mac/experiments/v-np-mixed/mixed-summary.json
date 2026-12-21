@@ -1,0 +1,136 @@
+{
+  "metadata": {
+    "verification_revision": "ec02debb3e44f40b8778a6a42db3c4515b2f9eaf",
+    "response_validation": "route-contract-v1",
+    "started_at": "2026-12-21T11:20:15Z",
+    "seed_sha256": "aad40ff64304d61995eac5e1523cac999f3abf4663a905c64d89012c4a07bb99",
+    "server_cpus": "0-3",
+    "client_cpus": "4-7",
+    "network": "host",
+    "gzip": true,
+    "duration": 8,
+    "concurrencies": "16",
+    "rounds": 2,
+    "loadgen_sha256": "35e05c79bf15778ccdddcbe5f1d21da723d2b9f0fbb8d633bf462c8d13bb3504",
+    "routes": "room_show,messages_page,sidebar,search",
+    "profile": "mixed-read-write-v1",
+    "mixed_writer": {
+      "clients": 1,
+      "maximum_writes_per_second": 10,
+      "room": 201306877,
+      "catch_up": false
+    },
+    "images": {
+      "rust": "c305f2ef308d364110e7eecfa6c3e06c24f68551ab661b70305207438290df9a",
+      "road": "c6ec93837e9c6c872added11c2f748f1f0a2cf2d743543d076354585f4a83ec0"
+    },
+    "image_labels": {
+      "rust": {
+        "io.buildah.version": "1.45.2",
+        "org.opencontainers.image.description": "",
+        "org.opencontainers.image.licenses": "MIT",
+        "org.opencontainers.image.source": ""
+      },
+      "road": {
+        "io.buildah.version": "1.45.2",
+        "org.opencontainers.image.version": "24.04"
+      }
+    },
+    "source_revisions": {
+      "rust": {
+        "head": "2c2092271b9c342b7bf0319241fc571cba12ab69",
+        "dirty": false
+      },
+      "road": {
+        "head": "a6510666cda660b2c42d96b5b2017967c8d6b8d6",
+        "dirty": false
+      }
+    },
+    "preflight_only": false,
+    "topology": {
+      "rust": {
+        "processes": 1,
+        "readers": "5",
+        "job_workers": "3",
+        "cable": "native tokio",
+        "jobs": "in-process",
+        "response_cache_mb": "64"
+      },
+      "road": {
+        "http_workers": "3",
+        "threads": "0",
+        "runtime": "Spinel native",
+        "cable": "native",
+        "jobs": "forked jobs process",
+        "response_cache_mb": "64"
+      }
+    },
+    "runtimes": {
+      "rust": "rust",
+      "road": "road"
+    },
+    "complete": true
+  },
+  "mixed_results": {
+    "rust": {
+      "room_show": {
+        "median_rps": 28529.2,
+        "runs": [
+          27931.2,
+          29127.2
+        ]
+      },
+      "messages_page": {
+        "median_rps": 27077.8,
+        "runs": [
+          26688.3,
+          27467.3
+        ]
+      },
+      "sidebar": {
+        "median_rps": 33912.2,
+        "runs": [
+          33413.8,
+          34410.6
+        ]
+      },
+      "search": {
+        "median_rps": 32832.5,
+        "runs": [
+          31855.2,
+          33809.8
+        ]
+      }
+    },
+    "road": {
+      "room_show": {
+        "median_rps": 37785.55,
+        "runs": [
+          45986.4,
+          29584.7
+        ]
+      },
+      "messages_page": {
+        "median_rps": 35096.95,
+        "runs": [
+          33220.5,
+          36973.4
+        ]
+      },
+      "sidebar": {
+        "median_rps": 73153.0,
+        "runs": [
+          72682.4,
+          73623.6
+        ]
+      },
+      "search": {
+        "median_rps": 55647.75,
+        "runs": [
+          47182.7,
+          64112.8
+        ]
+      }
+    }
+  }
+}

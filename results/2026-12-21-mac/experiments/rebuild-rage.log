@@ -1,0 +1,71 @@
+== rage
+[1/4] STEP 1/1: FROM once-campfire-verification:reference-90b3300 AS reference
+--> 6cc90b233718
+[2/4] STEP 1/4: FROM docker.io/library/ruby:3.4.10-slim AS base
+[2/4] STEP 2/4: WORKDIR /rails
+--> Using cache dc36c4a5fff17155fde30f449b980e3aabce0f99568f5be6ef726ed8ec0d0642
+--> dc36c4a5fff1
+[2/4] STEP 3/4: RUN apt-get update -qq &&     apt-get install --no-install-recommends -y curl libvips libjemalloc2 redis &&     ln -s /usr/lib/$(uname -m)-linux-gnu/libjemalloc.so.2 /usr/local/lib/libjemalloc.so &&     rm -rf /var/lib/apt/lists /var/cache/apt/archives
+--> Using cache 21e437a80bedbe767797ed3fc9a7e6d072e5dcf0996fbe3555b2076fee0d51a4
+--> 21e437a80bed
+[2/4] STEP 4/4: ENV BUNDLE_DEPLOYMENT="1" BUNDLE_PATH="/usr/local/bundle" BUNDLE_WITHOUT="development"     LD_PRELOAD="/usr/local/lib/libjemalloc.so" RUBY_YJIT_ENABLE="1"
+--> Using cache ffc60ca7cca7050f496d7b3d05372ed9d44c9b77b2f2b8d76e823ea681c2eb29
+--> ffc60ca7cca7
+[3/4] STEP 1/7: FROM ffc60ca7cca7050f496d7b3d05372ed9d44c9b77b2f2b8d76e823ea681c2eb29 AS build
+[3/4] STEP 2/7: RUN apt-get update -qq &&     apt-get install -y build-essential git pkg-config libyaml-dev libssl-dev &&     rm -rf /var/lib/apt/lists /var/cache/apt/archives
+--> Using cache 440b7ce688c293f3dbe6af0ccc14d926b7365cc3516325539acb5ad2caf62aab
+--> 440b7ce688c2
+[3/4] STEP 3/7: COPY Gemfile Gemfile.lock ./
+--> Using cache a26fac89cad341d4c0054934c2d69f9a5151779329f99b7bcf35a784d26ed217
+--> a26fac89cad3
+[3/4] STEP 4/7: RUN bundle install && rm -rf ~/.bundle/ "${BUNDLE_PATH}"/ruby/*/cache
+--> Using cache 0df16c2eea0e86ae300dd0410bb4b7de0f0e3251cc8e00be52dc0866c986cc09
+--> 0df16c2eea0e
+[3/4] STEP 5/7: COPY . .
+--> Using cache e835dad1acebd1cab9ef4410646debe6328ab11ad0c44927905ef6ae9665c6b5
+--> e835dad1aceb
+[3/4] STEP 6/7: COPY --from=reference /rails/public/assets /rails/public/assets
+--> Using cache d406bb457d04551732be1cc06f804f53d941e9fc3d3998fabe0db82e03c8e227
+--> d406bb457d04
+[3/4] STEP 7/7: RUN bin/install-asset-overrides
+--> Using cache 49a5fe7fc96882984dcabb19282356a56c354aff14582d43c64ba6d0111a1ebf
+--> 49a5fe7fc968
+[4/4] STEP 1/9: FROM ffc60ca7cca7050f496d7b3d05372ed9d44c9b77b2f2b8d76e823ea681c2eb29
+[4/4] STEP 2/9: RUN groupadd --system --gid 1000 rails && useradd rails --uid 1000 --gid 1000 --create-home --shell /bin/bash
+--> Using cache f26f15b5e150e0cd36d36b2d226172229520c99af53af827faa8b4437ad9b7ca
+--> f26f15b5e150
+[4/4] STEP 3/9: COPY --from=build --chown=rails:rails /usr/local/bundle /usr/local/bundle
+--> Using cache 39c38ef7d9c98c0f7206424d9e9587296388f6fa6896bb48c35fc7e36b2f912f
+--> 39c38ef7d9c9
+[4/4] STEP 4/9: COPY --from=build --chown=rails:rails /rails /rails
+--> Using cache 977d72cabf12464c537a7d1d461e0dcbbe26a4b159341cd0675ad4845d884beb
+--> 977d72cabf12
+[4/4] STEP 5/9: RUN mkdir -p /rails/storage/db /rails/storage/files && chown -R rails:rails /rails/storage
+--> Using cache 496373e6e6e0740b9d4b3d1a93b7fc359848c576f5774073852b3d6217608b03
+--> 496373e6e6e0
+[4/4] STEP 6/9: USER 1000:1000
+--> Using cache 495e809c2d61ae753a7f4b60ef9c9a306e78daf9d8bc0b45bdbf937ca5223dee
+--> 495e809c2d61
+[4/4] STEP 7/9: EXPOSE 80
+--> Using cache bdccecd67aa58ed20f152f78db365b713e7bd0d51ba1dc9a43724259434849af
+--> bdccecd67aa5
+[4/4] STEP 8/9: CMD ["bin/start"]
+--> Using cache 212b7f48ecb6a37eeb4f7ed5e3aac54920a3689d8b444a488dd82584f0f2e859
+--> 212b7f48ecb6
+[4/4] STEP 9/9: LABEL "org.opencontainers.image.revision"="620aa7d0fd5a0fae9f63f73d68586893fde03385"
+--> Using cache 9f5f7d19929f1d5a53a507eee1d60beaf08b216415d26c05376ed9d7997dc36f
+[4/4] COMMIT once-campfire-rage:app
+--> 9f5f7d19929f
+Successfully tagged localhost/once-campfire-rage:app
+9f5f7d19929f1d5a53a507eee1d60beaf08b216415d26c05376ed9d7997dc36f
+STEP 1/4: FROM once-campfire-rage:app
+STEP 2/4: USER root
+--> 0453d60a496f
+STEP 3/4: RUN test "$(grep -cF '(idx.body match ?) ORDER BY messages.created_at DESC LIMIT' lib/campfire/repo.rb)" = 1 && sed -i 's/(idx.body match ?) ORDER BY messages\.created_at DESC LIMIT/(idx.body match ?) ORDER BY messages.id DESC LIMIT/' lib/campfire/repo.rb && grep -F 'messages.id DESC LIMIT' lib/campfire/repo.rb
+        WHERE memberships.user_id = ? AND (idx.body match ?) ORDER BY messages.id DESC LIMIT ?
+--> f8157a3395c2
+STEP 4/4: USER 1000:1000
+COMMIT once-campfire-rage:app
+--> 998b5c30fec9
+Successfully tagged localhost/once-campfire-rage:app
+998b5c30fec91e5474cb396034a55928e3c55678616b260f2f0d91d3024b703a

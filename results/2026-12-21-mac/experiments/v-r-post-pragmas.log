@@ -1,0 +1,17 @@
+road-cruby round 1: post_message 16 clients 2889.4 req/s
+road-cruby round 2: post_message 16 clients 2874.2 req/s
+{
+  "road-cruby": {
+    "room_show": null,
+    "messages_page": null,
+    "sidebar": null,
+    "search": null,
+    "post_message": {
+      "median_rps": 2881.8,
+      "runs": [
+        2889.4,
+        2874.2
+      ]
+    }
+  }
+}

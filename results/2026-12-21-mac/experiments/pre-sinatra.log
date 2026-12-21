@@ -1,0 +1,9 @@
+{
+  "sinatra": {
+    "room_show": null,
+    "messages_page": null,
+    "sidebar": null,
+    "search": null,
+    "post_message": null
+  }
+}

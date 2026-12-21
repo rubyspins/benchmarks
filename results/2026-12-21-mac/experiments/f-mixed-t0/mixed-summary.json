@@ -1,0 +1,178 @@
+{
+  "metadata": {
+    "verification_revision": "ec02debb3e44f40b8778a6a42db3c4515b2f9eaf",
+    "response_validation": "route-contract-v1",
+    "started_at": "2026-12-21T10:52:31Z",
+    "seed_sha256": "aad40ff64304d61995eac5e1523cac999f3abf4663a905c64d89012c4a07bb99",
+    "server_cpus": "0-3",
+    "client_cpus": "4-7",
+    "network": "host",
+    "gzip": true,
+    "duration": 8,
+    "concurrencies": "16",
+    "rounds": 2,
+    "loadgen_sha256": "35e05c79bf15778ccdddcbe5f1d21da723d2b9f0fbb8d633bf462c8d13bb3504",
+    "routes": "room_show,messages_page,sidebar,search",
+    "profile": "mixed-read-write-v1",
+    "mixed_writer": {
+      "clients": 1,
+      "maximum_writes_per_second": 10,
+      "room": 201306877,
+      "catch_up": false
+    },
+    "images": {
+      "rage": "998b5c30fec91e5474cb396034a55928e3c55678616b260f2f0d91d3024b703a",
+      "ractor": "ea90c403c0ef0fa6813f29c9190fba8c2e3b1670968a4ad85ef005806f598a42",
+      "road-cruby": "b8155e0f3bec8801986d861ebdf305c7191973f9721d6e7e43cae9f0ca567edc"
+    },
+    "image_labels": {
+      "rage": {
+        "io.buildah.version": "1.45.2",
+        "org.opencontainers.image.revision": "620aa7d0fd5a0fae9f63f73d68586893fde03385"
+      },
+      "ractor": {
+        "io.buildah.version": "1.45.2",
+        "org.opencontainers.image.revision": "353e89993ef3aab4cfb329189881d5951afd3685"
+      },
+      "road-cruby": {
+        "io.buildah.version": "1.45.2",
+        "org.opencontainers.image.revision": "a6510666cda660b2c42d96b5b2017967c8d6b8d6"
+      }
+    },
+    "source_revisions": {
+      "rage": {
+        "head": "620aa7d0fd5a0fae9f63f73d68586893fde03385",
+        "dirty": false
+      },
+      "ractor": {
+        "head": "353e89993ef3aab4cfb329189881d5951afd3685",
+        "dirty": false
+      },
+      "road-cruby": {
+        "head": "a6510666cda660b2c42d96b5b2017967c8d6b8d6",
+        "dirty": false
+      }
+    },
+    "preflight_only": false,
+    "topology": {
+      "rage": {
+        "http_workers": "3",
+        "runtime": "Rage/Iodine",
+        "response_cache_mb": "64"
+      },
+      "ractor": {
+        "processes": 1,
+        "runtime": "Falcon in worker Ractors",
+        "jobs": "in-process",
+        "cable": "in-process",
+        "response_cache_mb": "64"
+      },
+      "road-cruby": {
+        "http_workers": "3",
+        "threads": "0",
+        "runtime": "CRuby",
+        "cable": "native",
+        "jobs": "forked jobs process",
+        "response_cache_mb": "64"
+      }
+    },
+    "runtimes": {
+      "rage": "rage",
+      "ractor": "ractor",
+      "road-cruby": "road"
+    },
+    "complete": true
+  },
+  "mixed_results": {
+    "rage": {
+      "room_show": {
+        "median_rps": 22991.3,
+        "runs": [
+          23068.0,
+          22914.6
+        ]
+      },
+      "messages_page": {
+        "median_rps": 27038.55,
+        "runs": [
+          27565.5,
+          26511.6
+        ]
+      },
+      "sidebar": {
+        "median_rps": 23960.199999999997,
+        "runs": [
+          29611.3,
+          18309.1
+        ]
+      },
+      "search": {
+        "median_rps": 29682.15,
+        "runs": [
+          29800.1,
+          29564.2
+        ]
+      }
+    },
+    "ractor": {
+      "room_show": {
+        "median_rps": 4895.950000000001,
+        "runs": [
+          4917.8,
+          4874.1
+        ]
+      },
+      "messages_page": {
+        "median_rps": 7259.4,
+        "runs": [
+          7267.0,
+          7251.8
+        ]
+      },
+      "sidebar": {
+        "median_rps": 11693.25,
+        "runs": [
+          11665.9,
+          11720.6
+        ]
+      },
+      "search": {
+        "median_rps": 8941.75,
+        "runs": [
+          9011.0,
+          8872.5
+        ]
+      }
+    },
+    "road-cruby": {
+      "room_show": {
+        "median_rps": 47213.600000000006,
+        "runs": [
+          47473.9,
+          46953.3
+        ]
+      },
+      "messages_page": {
+        "median_rps": 50286.2,
+        "runs": [
+          50361.4,
+          50211.0
+        ]
+      },
+      "sidebar": {
+        "median_rps": 65585.7,
+        "runs": [
+          64521.0,
+          66650.4
+        ]
+      },
+      "search": {
+        "median_rps": 56668.0,
+        "runs": [
+          62482.3,
+          50853.7
+        ]
+      }
+    }
+  }
+}

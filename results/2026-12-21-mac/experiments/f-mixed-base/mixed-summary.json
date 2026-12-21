@@ -1,0 +1,86 @@
+{
+  "metadata": {
+    "verification_revision": "ec02debb3e44f40b8778a6a42db3c4515b2f9eaf",
+    "response_validation": "route-contract-v1",
+    "started_at": "2026-12-21T10:57:23Z",
+    "seed_sha256": "aad40ff64304d61995eac5e1523cac999f3abf4663a905c64d89012c4a07bb99",
+    "server_cpus": "0-3",
+    "client_cpus": "4-7",
+    "network": "host",
+    "gzip": true,
+    "duration": 8,
+    "concurrencies": "16",
+    "rounds": 2,
+    "loadgen_sha256": "35e05c79bf15778ccdddcbe5f1d21da723d2b9f0fbb8d633bf462c8d13bb3504",
+    "routes": "room_show,messages_page,sidebar,search",
+    "profile": "mixed-read-write-v1",
+    "mixed_writer": {
+      "clients": 1,
+      "maximum_writes_per_second": 10,
+      "room": 201306877,
+      "catch_up": false
+    },
+    "images": {
+      "road-cruby": "b8155e0f3bec8801986d861ebdf305c7191973f9721d6e7e43cae9f0ca567edc"
+    },
+    "image_labels": {
+      "road-cruby": {
+        "io.buildah.version": "1.45.2",
+        "org.opencontainers.image.revision": "a6510666cda660b2c42d96b5b2017967c8d6b8d6"
+      }
+    },
+    "source_revisions": {
+      "road-cruby": {
+        "head": "a6510666cda660b2c42d96b5b2017967c8d6b8d6",
+        "dirty": false
+      }
+    },
+    "preflight_only": false,
+    "topology": {
+      "road-cruby": {
+        "http_workers": "3",
+        "threads": "4",
+        "runtime": "CRuby",
+        "cable": "native",
+        "jobs": "forked jobs process",
+        "response_cache_mb": "64"
+      }
+    },
+    "runtimes": {
+      "road-cruby": "road"
+    },
+    "complete": true
+  },
+  "mixed_results": {
+    "road-cruby": {
+      "room_show": {
+        "median_rps": 21654.550000000003,
+        "runs": [
+          21705.9,
+          21603.2
+        ]
+      },
+      "messages_page": {
+        "median_rps": 22457.449999999997,
+        "runs": [
+          21111.8,
+          23803.1
+        ]
+      },
+      "sidebar": {
+        "median_rps": 29244.300000000003,
+        "runs": [
+          29233.7,
+          29254.9
+        ]
+      },
+      "search": {
+        "median_rps": 28821.35,
+        "runs": [
+          28506.6,
+          29136.1
+        ]
+      }
+    }
+  }
+}

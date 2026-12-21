@@ -1,0 +1,6 @@
+967cf60e477b24d21e85a32fcb74ac38da887baa042040ea6deebd1e7b3498bb
+r-base exit 0 room_show 16 clients 1202.6 req/s search 16 clients 3049.4 req/s room_show 16 clients 1199.6 req/s search 16 clients 3052.5 req/s 
+r-pragmas exit 0 room_show 16 clients 1233.0 req/s search 16 clients 3069.6 req/s room_show 16 clients 1230.8 req/s search 16 clients 3086.7 req/s 
+r-read exit 0 room_show 16 clients 1223.6 req/s search 16 clients 3067.3 req/s room_show 16 clients 1229.7 req/s search 16 clients 3030.5 req/s 
+r-post-pragmas exit 0 post_message 16 clients 2889.4 req/s post_message 16 clients 2874.2 req/s 
+DONE

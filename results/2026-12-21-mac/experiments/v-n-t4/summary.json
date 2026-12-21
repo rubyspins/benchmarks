@@ -1,0 +1,89 @@
+{
+  "metadata": {
+    "verification_revision": "ec02debb3e44f40b8778a6a42db3c4515b2f9eaf",
+    "response_validation": "route-contract-v1",
+    "started_at": "2026-12-21T11:04:45Z",
+    "seed_sha256": "aad40ff64304d61995eac5e1523cac999f3abf4663a905c64d89012c4a07bb99",
+    "server_cpus": "0-3",
+    "client_cpus": "4-7",
+    "network": "host",
+    "gzip": true,
+    "duration": 8,
+    "concurrencies": "16",
+    "rounds": 2,
+    "loadgen_sha256": "35e05c79bf15778ccdddcbe5f1d21da723d2b9f0fbb8d633bf462c8d13bb3504",
+    "routes": "room_show,messages_page,sidebar,search,avatar,static_css,up,post_message",
+    "profile": "read-and-post-v1",
+    "mixed_writer": null,
+    "images": {
+      "road": "93518d1771a5e9a88caf32121a27b300772c93d12c57cc3aa8f01f3b1635189b"
+    },
+    "image_labels": {
+      "road": {
+        "io.buildah.version": "1.45.2",
+        "org.opencontainers.image.revision": "a6510666cda660b2c42d96b5b2017967c8d6b8d6",
+        "org.opencontainers.image.version": "24.04"
+      }
+    },
+    "source_revisions": {
+      "road": {
+        "head": "a6510666cda660b2c42d96b5b2017967c8d6b8d6",
+        "dirty": false
+      }
+    },
+    "preflight_only": false,
+    "topology": {
+      "road": {
+        "http_workers": "3",
+        "threads": "4",
+        "runtime": "Spinel native",
+        "cable": "native",
+        "jobs": "forked jobs process",
+        "response_cache_mb": "64"
+      }
+    },
+    "runtimes": {
+      "road": "road"
+    },
+    "complete": true
+  },
+  "results": {
+    "road": {
+      "room_show": {
+        "median_rps": 33296.25,
+        "runs": [
+          34105.6,
+          32486.9
+        ]
+      },
+      "messages_page": {
+        "median_rps": 33308.05,
+        "runs": [
+          34448.2,
+          32167.9
+        ]
+      },
+      "sidebar": {
+        "median_rps": 44734.4,
+        "runs": [
+          45728.5,
+          43740.3
+        ]
+      },
+      "search": {
+        "median_rps": 42841.45,
+        "runs": [
+          41220.7,
+          44462.2
+        ]
+      },
+      "post_message": {
+        "median_rps": 2530.75,
+        "runs": [
+          2447.6,
+          2613.9
+        ]
+      }
+    }
+  }
+}
