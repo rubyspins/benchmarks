@@ -1,0 +1,20 @@
+#!/usr/bin/env bash
+# On the $12 box: server12/serve NAME starts one entry on a fresh database, as the challenge does.
+# NAME is road-cruby, road-native or a folder in challenge/submissions. serve stop ends it.
+set -euo pipefail
+root=$(cd "$(dirname "$0")" && pwd)
+systemctl stop feed 2>/dev/null || true; systemctl reset-failed feed 2>/dev/null || true
+[ "$1" = stop ] && exit
+id deploy >/dev/null 2>&1 || useradd --system --create-home deploy
+rm -rf /srv/feed-data; install -d -o deploy /srv/feed-data
+install -o deploy "$root/challenge/seed/feed.db" /srv/feed-data/feed.db; sync; echo 3 > /proc/sys/vm/drop_caches
+case $1 in
+  road-*) dir=$root/road; start=$dir/start-${1#road-} ;;
+  *) dir=$root/challenge/submissions/$1; start=$dir/start.sh ;;
+esac
+systemd-run --quiet --unit=feed --uid=deploy -p LimitNOFILE=65535 -p AmbientCapabilities=CAP_NET_BIND_SERVICE \
+  -p WorkingDirectory="$dir" -p MemoryAccounting=yes -p CPUAccounting=yes \
+  -E SQLITE_PATH=/srv/feed-data/feed.db -E JWT_SECRET=twelve-dollar-challenge -E HOST=0.0.0.0 -E PORT=80 -E HOME=/home/deploy \
+  -E PATH=/opt/ruby/bin:/usr/local/bin:/usr/bin:/bin "$start"
+for _ in $(seq 600); do curl -sf http://127.0.0.1/health >/dev/null && exit; sleep 0.1; done
+journalctl -u feed -n 20 --no-pager; exit 1

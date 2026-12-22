@@ -1,0 +1,74 @@
+#!/usr/bin/env python3
+"""On the load generator: server12/score BOX OUT NAME[=START] ...
+
+Finds the most users each entry holds, with the challenge's own k6 script and limits. It doubles the
+users until a run fails, narrows down, then holds for 5 minutes, stepping down when that fails.
+MAX is how many one generator can hold. Results go to OUT/NAME.json as they come.
+"""
+import json, os, pathlib, subprocess, sys, time
+
+box, out, names = sys.argv[1], pathlib.Path(sys.argv[2]), sys.argv[3:]
+root = pathlib.Path(__file__).resolve().parent
+MAX = int(os.environ.get("MAX", 60000))
+out.mkdir(parents=True, exist_ok=True)
+
+def ssh(command):
+    return subprocess.run(["ssh", "-o", "StrictHostKeyChecking=accept-new", f"root@{box}", command], capture_output=True, text=True)
+
+def usage():
+    text = ssh("cat /sys/fs/cgroup/system.slice/feed.service/{cpu.stat,memory.peak}; head -1 /proc/stat").stdout.split("\n")
+    pairs = dict(line.split()[:2] for line in text if len(line.split()) == 2)
+    stat = next((line.split() for line in text if line.startswith("cpu ")), ["cpu"] + ["0"] * 10)
+    peak = next((int(line) for line in text if line.strip().isdigit()), 0)
+    return {"cpu": int(pairs.get("usage_usec", 0)) / 1e6, "peak_mb": peak / 1048576, "steal": int(stat[8]) / 100, "at": time.time()}
+
+def run(users, ramp, hold):
+    summary = out / "last.json"
+    summary.unlink(missing_ok=True)
+    before = usage()
+    result = subprocess.run(["k6", "run", "-q", "--summary-export", str(summary), "-e", f"BASE_URL=http://{box}", "-e", f"VUS={users}",
+                             "-e", f"RAMP_UP={ramp}", "-e", f"DURATION={hold}", str(root / "challenge/bench/load.js")], capture_output=True, text=True)
+    after = usage()
+    seconds = after["at"] - before["at"]
+    metrics = json.loads(summary.read_text())["metrics"] if summary.exists() else {}
+    time_ms = metrics.get("http_req_duration", {})
+    entry = {"users": users, "hold": hold, "passed": result.returncode == 0, "k6_exit": result.returncode,
+             "p95_ms": time_ms.get("p(95)"), "p99_ms": time_ms.get("p(99)"), "failed": metrics.get("http_req_failed", {}).get("value"),
+             "requests": metrics.get("http_reqs", {}).get("count"), "server_cpu_percent": round(100 * (after["cpu"] - before["cpu"]) / seconds),
+             "steal_percent": round(100 * (after["steal"] - before["steal"]) / seconds, 1), "peak_mb": round(after["peak_mb"])}
+    print(time.strftime("%T"), entry, flush=True)
+    time.sleep(8)
+    return entry
+
+for item in names:
+    name, _, start = item.partition("=")
+    if (out / f"{name}.json").exists():
+        continue
+    record = {"name": name, "runs": []}
+    print("==", name, flush=True)
+    started = ssh(f"{root}/serve {name}")
+    if started.returncode:
+        record["error"] = started.stdout[-2000:] + started.stderr[-500:]
+    else:
+        checks = subprocess.run(["bash", str(root / "challenge/test/test.sh"), f"http://{box}"], capture_output=True, text=True)
+        record["checks"] = checks.stdout.strip().split("\n")[-1]
+        print(record["checks"], flush=True)
+        ssh(f"{root}/serve {name}")
+        attempt = lambda users, ramp="40s", hold="60s": record["runs"].append(run(users, ramp, hold)) or record["runs"][-1]["passed"]
+        attempt(1000, "10s", "45s")
+        good, bad, users = 0, None, min(MAX, int(start or 5000))
+        while bad is None and good < MAX:
+            if attempt(users): good, users = users, min(MAX, users * 2)
+            else: bad = users
+            if bad and not good and users > 1000: bad, users = None, users // 2
+        while bad and bad - good > max(1000, good // 20):
+            middle = round((good + bad) / 2, -2)
+            middle = int(middle)
+            if attempt(middle): good = middle
+            else: bad = middle
+        while good > 0 and not attempt(good, "60s", "5m"):
+            good -= max(500, good // 30)
+        record["score"], record["at_generator_limit"] = good, good >= MAX
+    (out / f"{name}.json").write_text(json.dumps(record, indent=1))
+    print(name, record.get("score"), record.get("error", "")[:300], flush=True)
+ssh(f"{root}/serve stop")
