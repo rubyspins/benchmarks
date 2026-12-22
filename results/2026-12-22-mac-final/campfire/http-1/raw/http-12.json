@@ -1,0 +1,26 @@
+{
+  "avg_bytes": 1008,
+  "conc": 16,
+  "errors": 0,
+  "gzip": true,
+  "invalid_reasons": {},
+  "invalid_responses": 0,
+  "latency": {
+    "max_ms": 9.095,
+    "mean_ms": 0.35,
+    "n": 363247,
+    "p50_ms": 0.256,
+    "p90_ms": 0.647,
+    "p99_ms": 1.717
+  },
+  "ok": 363247,
+  "path": "/assets/lexxy-variables-7bc21a9f.css",
+  "rps": 45402.8,
+  "secs": 8.0,
+  "statuses": {
+    "200": 363247
+  },
+  "validation": "route-contract-v1",
+  "steal_percent": 0.0,
+  "generator_cpu_percent": 69.91014931756936
+}

@@ -1,0 +1,399 @@
+{
+  "app": "road",
+  "round": 1,
+  "preflight": {
+    "room_show": {
+      "message_ids": [
+        933434601,
+        933434602,
+        933434603,
+        933434604,
+        933434605,
+        933434606,
+        933434607,
+        933434608,
+        933434609,
+        933434610,
+        933434611,
+        933434612,
+        933434613,
+        933434614,
+        933434615,
+        933434616,
+        933434617,
+        933434618,
+        933434619,
+        933434620,
+        933434621,
+        933434622,
+        933434623,
+        933434624,
+        933434625,
+        933434626,
+        933434627,
+        933434628,
+        933434629,
+        933434481,
+        303968118,
+        749124092,
+        684468941,
+        366357198,
+        746403085,
+        217777555,
+        421488677,
+        925779126,
+        933434630,
+        136976342
+      ],
+      "decoded_bytes": 388832,
+      "wire_bytes": 21916,
+      "body_sha256": "89b94a25e38200506f443bcf7cfcb69a30f2157add021ef625833073027b17a7",
+      "encoding": "gzip",
+      "content_type": "text/html; charset=utf-8"
+    },
+    "messages_page": {
+      "message_ids": [
+        933434529,
+        933434530,
+        933434531,
+        933434532,
+        933434533,
+        933434534,
+        933434535,
+        933434536,
+        933434537,
+        933434538,
+        933434539,
+        933434540,
+        933434541,
+        933434542,
+        933434543,
+        933434544,
+        933434545,
+        933434546,
+        933434547,
+        933434548,
+        933434549,
+        933434550,
+        933434551,
+        933434552,
+        933434553,
+        933434554,
+        933434555,
+        933434556,
+        933434557,
+        933434558,
+        933434559,
+        933434560,
+        933434561,
+        933434562,
+        933434563,
+        933434564,
+        933434565,
+        933434566,
+        933434567,
+        933434568
+      ],
+      "decoded_bytes": 359524,
+      "wire_bytes": 12972,
+      "body_sha256": "40f6857489c412ffe78e8b93a37b0b27e9ccdcabebbe82e13dc9b394ad17cb54",
+      "encoding": "gzip",
+      "content_type": "text/html; charset=utf-8"
+    },
+    "sidebar": {
+      "message_ids": null,
+      "decoded_bytes": 23113,
+      "wire_bytes": 5397,
+      "body_sha256": "9bda502faad63e910c6e47c53d20e5f285a9a06b2be2baffdc832673f58e143c",
+      "encoding": "gzip",
+      "content_type": "text/html; charset=utf-8"
+    },
+    "search": {
+      "message_ids": [
+        933434483,
+        933434510,
+        933434520,
+        933434530,
+        933434540,
+        933434550,
+        933434560,
+        933434570,
+        933434580,
+        933434590,
+        933434600,
+        933434610,
+        933434620
+      ],
+      "decoded_bytes": 134418,
+      "wire_bytes": 9472,
+      "body_sha256": "3617529b9f69a4fd3da8a58ed7f5d350b472f87df88d626402e039309b0819fb",
+      "encoding": "gzip",
+      "content_type": "text/html; charset=utf-8"
+    },
+    "avatar": {
+      "message_ids": null,
+      "decoded_bytes": 2930,
+      "wire_bytes": 2930,
+      "body_sha256": "4c106219f7c8a0abc8e49f59df587bf42d1616a24904138ff42287ec69f961bc",
+      "encoding": null,
+      "content_type": "image/webp"
+    },
+    "static_css": {
+      "message_ids": null,
+      "decoded_bytes": 1218,
+      "wire_bytes": 647,
+      "body_sha256": "506e23f429d9d56fc5716e4dbe135c35dd0f017c6883290d58fab02ece4a141c",
+      "encoding": "gzip",
+      "content_type": "text/css; charset=utf-8"
+    },
+    "up": {
+      "message_ids": null,
+      "decoded_bytes": 73,
+      "wire_bytes": 73,
+      "body_sha256": "7e6c9877b2dec7dfadc43e742246d94d515f703dc8e04611320aaca6e26c3af3",
+      "encoding": null,
+      "content_type": "text/html; charset=utf-8"
+    }
+  },
+  "http": [
+    {
+      "avg_bytes": 21910,
+      "conc": 16,
+      "errors": 0,
+      "gzip": true,
+      "invalid_reasons": {
+      },
+      "invalid_responses": 0,
+      "latency": {
+        "max_ms": 32.655,
+        "mean_ms": 0.58,
+        "n": 220837,
+        "p50_ms": 0.472,
+        "p90_ms": 0.974,
+        "p99_ms": 1.89
+      },
+      "ok": 220837,
+      "path": "/rooms/486777696",
+      "rps": 27600.7,
+      "secs": 8.0,
+      "statuses": {
+        "200": 220837
+      },
+      "validation": "route-contract-v1",
+      "steal_percent": 0.02,
+      "generator_cpu_percent": 101.1145113608299,
+      "route": "room_show"
+    },
+    {
+      "avg_bytes": 12972,
+      "conc": 16,
+      "errors": 0,
+      "gzip": true,
+      "invalid_reasons": {
+      },
+      "invalid_responses": 0,
+      "latency": {
+        "max_ms": 25.103,
+        "mean_ms": 0.62,
+        "n": 205386,
+        "p50_ms": 0.533,
+        "p90_ms": 0.868,
+        "p99_ms": 2.043
+      },
+      "ok": 205386,
+      "path": "/rooms/486777696/messages?before=933434569",
+      "rps": 25670.4,
+      "secs": 8.0,
+      "statuses": {
+        "200": 205386
+      },
+      "validation": "route-contract-v1",
+      "steal_percent": 0.02,
+      "generator_cpu_percent": 81.41862290353045,
+      "route": "messages_page"
+    },
+    {
+      "avg_bytes": 5397,
+      "conc": 16,
+      "errors": 0,
+      "gzip": true,
+      "invalid_reasons": {
+      },
+      "invalid_responses": 0,
+      "latency": {
+        "max_ms": 14.503,
+        "mean_ms": 0.43,
+        "n": 293720,
+        "p50_ms": 0.362,
+        "p90_ms": 0.732,
+        "p99_ms": 1.652
+      },
+      "ok": 293720,
+      "path": "/users/me/sidebar",
+      "rps": 36711.8,
+      "secs": 8.0,
+      "statuses": {
+        "200": 293720
+      },
+      "validation": "route-contract-v1",
+      "steal_percent": 0.02,
+      "generator_cpu_percent": 104.1983828237179,
+      "route": "sidebar"
+    },
+    {
+      "avg_bytes": 9472,
+      "conc": 16,
+      "errors": 0,
+      "gzip": true,
+      "invalid_reasons": {
+      },
+      "invalid_responses": 0,
+      "latency": {
+        "max_ms": 10.423,
+        "mean_ms": 0.37,
+        "n": 341647,
+        "p50_ms": 0.299,
+        "p90_ms": 0.613,
+        "p99_ms": 1.444
+      },
+      "ok": 341647,
+      "path": "/searches?q=coffee",
+      "rps": 42701.0,
+      "secs": 8.0,
+      "statuses": {
+        "200": 341647
+      },
+      "validation": "route-contract-v1",
+      "steal_percent": 0.02,
+      "generator_cpu_percent": 123.18571261904047,
+      "route": "search"
+    },
+    {
+      "avg_bytes": 2930,
+      "conc": 16,
+      "errors": 0,
+      "gzip": true,
+      "invalid_reasons": {
+      },
+      "invalid_responses": 0,
+      "latency": {
+        "max_ms": 16.607,
+        "mean_ms": 0.23,
+        "n": 541880,
+        "p50_ms": 0.201,
+        "p90_ms": 0.362,
+        "p99_ms": 0.595
+      },
+      "ok": 541880,
+      "path": "/users/eyJfcmFpbHMiOnsiZGF0YSI6MTQ5MDg3NjU5LCJwdXIiOiJ1c2VyL2F2YXRhciJ9fQ--ff14a43109a017945ade4e1a7748dedbdd69ef50f5b1a10f4c87e209d7f83cbd/avatar",
+      "rps": 67727.6,
+      "secs": 8.0,
+      "statuses": {
+        "200": 541880
+      },
+      "validation": "route-contract-v1",
+      "steal_percent": 0.02,
+      "generator_cpu_percent": 208.90609735058146,
+      "route": "avatar"
+    },
+    {
+      "avg_bytes": 647,
+      "conc": 16,
+      "errors": 0,
+      "gzip": true,
+      "invalid_reasons": {
+      },
+      "invalid_responses": 0,
+      "latency": {
+        "max_ms": 32.543,
+        "mean_ms": 0.18,
+        "n": 718399,
+        "p50_ms": 0.152,
+        "p90_ms": 0.284,
+        "p99_ms": 0.483
+      },
+      "ok": 718399,
+      "path": "/assets/_reset-9c3efd7b.css",
+      "rps": 89792.8,
+      "secs": 8.0,
+      "statuses": {
+        "200": 718399
+      },
+      "validation": "route-contract-v1",
+      "steal_percent": 0.02,
+      "generator_cpu_percent": 225.94629980829507,
+      "route": "static_css"
+    },
+    {
+      "avg_bytes": 73,
+      "conc": 16,
+      "errors": 0,
+      "gzip": true,
+      "invalid_reasons": {
+      },
+      "invalid_responses": 0,
+      "latency": {
+        "max_ms": 10.535,
+        "mean_ms": 0.16,
+        "n": 776489,
+        "p50_ms": 0.135,
+        "p90_ms": 0.28,
+        "p99_ms": 0.52
+      },
+      "ok": 776489,
+      "path": "/up",
+      "rps": 97049.9,
+      "secs": 8.0,
+      "statuses": {
+        "200": 776489
+      },
+      "validation": "route-contract-v1",
+      "steal_percent": 0.02,
+      "generator_cpu_percent": 269.3033804170372,
+      "route": "up"
+    },
+    {
+      "avg_bytes": 9059,
+      "conc": 16,
+      "errors": 0,
+      "gzip": true,
+      "invalid_reasons": {
+      },
+      "invalid_responses": 0,
+      "latency": {
+        "max_ms": 3092.479,
+        "mean_ms": 10.53,
+        "n": 12109,
+        "p50_ms": 11.823,
+        "p90_ms": 19.967,
+        "p99_ms": 23.919
+      },
+      "ok": 12109,
+      "path": "POST /rooms/201306877/messages",
+      "rps": 1511.8,
+      "secs": 8.01,
+      "statuses": {
+        "200": 12109
+      },
+      "validation": "route-contract-v1",
+      "steal_percent": 0.0,
+      "generator_cpu_percent": 15.120271842485513,
+      "route": "post_message"
+    }
+  ],
+  "mixed_http": [
+
+  ],
+  "load_start": "3.92 3.80 3.30 1/357 176870",
+  "memory_mb": 212.5,
+  "cable": [
+
+  ],
+  "post_write_audit": {
+    "verified": true,
+    "acknowledged": 14961
+  },
+  "richtext_http_posts": 14961,
+  "persisted_writes": 14961,
+  "load_end": "4.50 4.06 3.44 1/346 177045"
+}

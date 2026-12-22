@@ -1,0 +1,40 @@
+axum:
+  $ docker compose -f /srv/desk/deploy/compose.yml build axum-migrate
+  $ docker compose -f /srv/desk/deploy/compose.yml run --rm --no-deps -e WORKSHOP_ALLOW_RESET=1 axum-migrate desk reset
+  $ docker compose -f /srv/desk/deploy/compose.yml up -d axum-web axum-worker
+  ready on http://127.0.0.1:5108 in 0.9s (build 150.1s, image 33 MB), smoke ok
+loco:
+  $ docker compose -f /srv/desk/deploy/compose.yml build loco-migrate
+  $ docker compose -f /srv/desk/deploy/compose.yml run --rm --no-deps -e WORKSHOP_ALLOW_RESET=1 loco-migrate sh -c desk-cli db migrate -e production && desk-cli task reset -e production
+  $ docker compose -f /srv/desk/deploy/compose.yml up -d loco-web loco-worker
+  ready on http://127.0.0.1:5107 in 1.2s (build 291.2s, image 41 MB), smoke ok
+road-native:
+  $ docker compose -f /srv/desk/deploy/compose.yml build road-native-migrate
+  $ docker compose -f /srv/desk/deploy/compose.yml run --rm --no-deps -e WORKSHOP_ALLOW_RESET=1 road-native-migrate desk reset
+  $ docker compose -f /srv/desk/deploy/compose.yml up -d road-native-web road-native-worker
+  ready on http://127.0.0.1:5106 in 1.0s (build 575.0s, image 34 MB), smoke ok
+road-rack:
+  $ docker compose -f /srv/desk/deploy/compose.yml build road-rack-migrate
+  $ docker compose -f /srv/desk/deploy/compose.yml run --rm --no-deps -e WORKSHOP_ALLOW_RESET=1 road-rack-migrate bundle exec ruby server.rb reset
+  $ docker compose -f /srv/desk/deploy/compose.yml up -d road-rack-web road-rack-worker
+  ready on http://127.0.0.1:5105 in 1.5s (build 22.1s, image 94 MB), smoke ok
+roda:
+  $ docker compose -f /srv/desk/deploy/compose.yml build roda-migrate
+  $ docker compose -f /srv/desk/deploy/compose.yml run --rm --no-deps -e WORKSHOP_ALLOW_RESET=1 roda-migrate bundle exec rake reset
+  $ docker compose -f /srv/desk/deploy/compose.yml up -d roda-web roda-worker
+  ready on http://127.0.0.1:5104 in 1.7s (build 28.6s, image 94 MB), smoke ok
+sinatra:
+  $ docker compose -f /srv/desk/deploy/compose.yml build sinatra-migrate
+  $ docker compose -f /srv/desk/deploy/compose.yml run --rm --no-deps -e WORKSHOP_ALLOW_RESET=1 sinatra-migrate bundle exec rake reset
+  $ docker compose -f /srv/desk/deploy/compose.yml up -d sinatra-web sinatra-worker
+  ready on http://127.0.0.1:5102 in 1.8s (build 21.0s, image 94 MB), smoke ok
+hanami:
+  $ docker compose -f /srv/desk/deploy/compose.yml build hanami-migrate
+  $ docker compose -f /srv/desk/deploy/compose.yml run --rm --no-deps -e WORKSHOP_ALLOW_RESET=1 hanami-migrate bundle exec hanami db prepare
+  $ docker compose -f /srv/desk/deploy/compose.yml up -d hanami-web hanami-worker
+  ready on http://127.0.0.1:5103 in 2.9s (build 90.5s, image 115 MB), smoke ok
+rails:
+  $ docker compose -f /srv/desk/deploy/compose.yml build rails-migrate
+  $ docker compose -f /srv/desk/deploy/compose.yml run --rm --no-deps -e WORKSHOP_ALLOW_RESET=1 rails-migrate ./bin/rails db:prepare
+  $ docker compose -f /srv/desk/deploy/compose.yml up -d rails-web rails-worker
+  ready on http://127.0.0.1:5101 in 3.8s (build 86.7s, image 204 MB), smoke ok

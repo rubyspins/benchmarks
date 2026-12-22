@@ -1,0 +1,52 @@
+{
+  "avg_bytes": 5871,
+  "conc": 16,
+  "errors": 0,
+  "gzip": true,
+  "invalid_reasons": {},
+  "invalid_responses": 0,
+  "latency": {
+    "max_ms": 7.639,
+    "mean_ms": 1.33,
+    "n": 95760,
+    "p50_ms": 1.265,
+    "p90_ms": 1.765,
+    "p99_ms": 2.449
+  },
+  "ok": 95760,
+  "path": "/users/me/sidebar",
+  "profile": "mixed-read-write-v1",
+  "rps": 11967.4,
+  "secs": 8.0,
+  "statuses": {
+    "200": 95760
+  },
+  "validation": "route-contract-v1",
+  "writer": {
+    "avg_bytes": 1999,
+    "conc": 1,
+    "errors": 0,
+    "gzip": true,
+    "invalid_reasons": {},
+    "invalid_responses": 0,
+    "latency": {
+      "max_ms": 107.071,
+      "mean_ms": 100.02,
+      "n": 78,
+      "p50_ms": 103.615,
+      "p90_ms": 105.151,
+      "p99_ms": 107.071
+    },
+    "ok": 78,
+    "path": "POST /rooms/201306877/messages",
+    "rps": 9.7,
+    "secs": 8.0,
+    "statuses": {
+      "200": 78
+    },
+    "validation": "route-contract-v1"
+  },
+  "writer_rate_limit": 10,
+  "steal_percent": 0.0,
+  "generator_cpu_percent": 23.633689275985965
+}

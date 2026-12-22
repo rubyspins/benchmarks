@@ -1,0 +1,14 @@
+Running 8s test @ http://127.0.0.1:4690
+  1 threads and 1 connections
+  Thread Stats   Avg      Stdev     Max   +/- Stdev
+    Latency   471.08us   93.13us   2.27ms   73.98%
+    Req/Sec     2.06k   199.86     2.42k    64.20%
+  Latency Distribution
+     50%  455.00us
+     75%  519.00us
+     90%  590.00us
+     99%  738.00us
+  16631 requests in 8.10s, 2.47MB read
+Requests/sec:   2053.17
+Transfer/sec:    312.85KB
+PAIR booked=8316 cancelled=8315 other=0

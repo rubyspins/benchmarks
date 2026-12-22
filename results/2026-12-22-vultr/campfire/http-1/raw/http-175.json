@@ -1,0 +1,27 @@
+{
+  "avg_bytes": 9335,
+  "conc": 4,
+  "errors": 0,
+  "gzip": true,
+  "invalid_reasons": {
+  },
+  "invalid_responses": 0,
+  "latency": {
+    "max_ms": 8.171,
+    "mean_ms": 2.29,
+    "n": 3448,
+    "p50_ms": 1.995,
+    "p90_ms": 3.763,
+    "p99_ms": 6.123
+  },
+  "ok": 3448,
+  "path": "POST /rooms/201306877/messages",
+  "rps": 1721.1,
+  "secs": 2.0,
+  "statuses": {
+    "200": 3448
+  },
+  "validation": "route-contract-v1",
+  "steal_percent": 0.06,
+  "generator_cpu_percent": 16.096727736025453
+}

@@ -1,0 +1,26 @@
+{
+  "avg_bytes": 82,
+  "conc": 16,
+  "errors": 0,
+  "gzip": true,
+  "invalid_reasons": {},
+  "invalid_responses": 0,
+  "latency": {
+    "max_ms": 2.311,
+    "mean_ms": 0.53,
+    "n": 240836,
+    "p50_ms": 0.491,
+    "p90_ms": 0.812,
+    "p99_ms": 1.219
+  },
+  "ok": 240836,
+  "path": "/up",
+  "rps": 30102.1,
+  "secs": 8.0,
+  "statuses": {
+    "200": 240836
+  },
+  "validation": "route-contract-v1",
+  "steal_percent": 0.0,
+  "generator_cpu_percent": 52.969150250507994
+}

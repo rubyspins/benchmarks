@@ -1,0 +1,8 @@
+PASS road-rack (deployed)   42 runs, 412 assertions, 0 failures, 0 errors, 0 skips (19.1s)
+PASS road-native (deployed) 42 runs, 412 assertions, 0 failures, 0 errors, 0 skips (16.9s)
+PASS roda (deployed)        42 runs, 412 assertions, 0 failures, 0 errors, 0 skips (15.2s)
+PASS rails (deployed)       42 runs, 412 assertions, 0 failures, 0 errors, 0 skips (20.8s)
+PASS sinatra (deployed)     42 runs, 412 assertions, 0 failures, 0 errors, 0 skips (15.5s)
+PASS hanami (deployed)      42 runs, 412 assertions, 0 failures, 0 errors, 0 skips (16.4s)
+PASS axum (deployed)        42 runs, 412 assertions, 0 failures, 0 errors, 0 skips (7.6s)
+PASS loco (deployed)        42 runs, 412 assertions, 0 failures, 0 errors, 0 skips (8.8s)

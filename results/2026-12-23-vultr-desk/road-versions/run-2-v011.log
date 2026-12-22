@@ -1,0 +1,7 @@
+Intel Core Processor (Skylake, IBRS, no TSX), 2 vCPU, Ubuntu 24.04.5 LTS, wrk debian/4.1.0-4build2
+road-native  up        27064 req/s  p50   1.00 ms  p99    2.53 ms  cpu 0.92    19 MB  errors 0
+road-native  api       10939 req/s  p50   2.76 ms  p99    5.88 ms  cpu 0.97    18 MB  errors 0
+road-native  api304    10016 req/s  p50   2.97 ms  p99    6.40 ms  cpu 0.99    18 MB  errors 0
+road-native  html      10982 req/s  p50   2.78 ms  p99    5.76 ms  cpu 0.98    18 MB  errors 0
+road-native  pair       2262 req/s  p50   0.42 ms  p99    0.63 ms  cpu 0.65    18 MB  errors 0
+saved /srv/desk/run/bench/dv2-v011.json

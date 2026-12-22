@@ -1,0 +1,27 @@
+{
+  "avg_bytes": 647,
+  "conc": 16,
+  "errors": 0,
+  "gzip": true,
+  "invalid_reasons": {
+  },
+  "invalid_responses": 0,
+  "latency": {
+    "max_ms": 3.165,
+    "mean_ms": 0.28,
+    "n": 447628,
+    "p50_ms": 0.236,
+    "p90_ms": 0.454,
+    "p99_ms": 1.305
+  },
+  "ok": 447628,
+  "path": "/assets/_reset-9c3efd7b.css",
+  "rps": 55947.5,
+  "secs": 8.0,
+  "statuses": {
+    "200": 447628
+  },
+  "validation": "route-contract-v1",
+  "steal_percent": 0.02,
+  "generator_cpu_percent": 157.5702111846367
+}

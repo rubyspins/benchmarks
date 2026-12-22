@@ -1,0 +1,627 @@
+{
+  "metadata": {
+    "verification_revision": "ec02debb3e44f40b8778a6a42db3c4515b2f9eaf",
+    "response_validation": "route-contract-v1",
+    "started_at": "2026-12-22T15:40:57Z",
+    "seed_sha256": "aad40ff64304d61995eac5e1523cac999f3abf4663a905c64d89012c4a07bb99",
+    "server_cpus": "0-3",
+    "client_cpus": "4-7",
+    "network": "host",
+    "gzip": true,
+    "duration": 8,
+    "concurrencies": "16",
+    "rounds": 3,
+    "loadgen_sha256": "52585c7566fe2aa68a9ecf3a3a269ca9db9d6cd9dc8d5523c694c0ec26156e37",
+    "routes": "room_show,messages_page,sidebar,search,avatar,static_css,up,post_message",
+    "profile": "read-and-post-v1",
+    "mixed_writer": null,
+    "images": {
+      "rails": "e393d5b8e28b8e49f1b58b41b093f3b6bfa529930426b40ad51329544ecdd99d",
+      "sinatra": "e39c28a0203f3595d697712ac5ea926ea9f1f6b470914992b83f3ea413d77e54",
+      "rage": "998b5c30fec91e5474cb396034a55928e3c55678616b260f2f0d91d3024b703a",
+      "roda": "dfc1c127eaecd3b73b4c9c3c54dd7e300b61b91fa01775b76157ac14fc755215",
+      "roda-puma": "39cc1b240fee3578a9345226e0190f629bde3c3c623a05b9e05aeb605b40428b",
+      "ractor": "ea90c403c0ef0fa6813f29c9190fba8c2e3b1670968a4ad85ef005806f598a42",
+      "road-cruby": "8fc0fdc8a30ef0e140a5e07fe2503eae96db92dee27f2d9208d3eed2b4058efb",
+      "road": "ec86de428dd4e204511a50b18c9b94181bc97e7f9d71cef47703388f7ec1a56d",
+      "rust": "c305f2ef308d364110e7eecfa6c3e06c24f68551ab661b70305207438290df9a",
+      "c": "9bd5973369dcb840db527698ad588eb02117a2c8595b7262124738198fb5a026"
+    },
+    "image_labels": {
+      "rails": {
+        "io.buildah.version": "1.45.2",
+        "org.opencontainers.image.description": "",
+        "org.opencontainers.image.licenses": "MIT",
+        "org.opencontainers.image.source": ""
+      },
+      "sinatra": {
+        "io.buildah.version": "1.45.2",
+        "org.opencontainers.image.revision": "e8656472afec589355580544d8632daaebec408e"
+      },
+      "rage": {
+        "io.buildah.version": "1.45.2",
+        "org.opencontainers.image.revision": "620aa7d0fd5a0fae9f63f73d68586893fde03385"
+      },
+      "roda": {
+        "io.buildah.version": "1.45.2",
+        "org.opencontainers.image.revision": "a15eb698a6de0b9f8dd7b71b41c702d5059c41cf"
+      },
+      "roda-puma": {
+        "io.buildah.version": "1.45.2",
+        "io.campfire.source.sha256": "unknown",
+        "org.opencontainers.image.revision": "688f5c4120ac5862fdab99d706f2109799ce7577"
+      },
+      "ractor": {
+        "io.buildah.version": "1.45.2",
+        "org.opencontainers.image.revision": "353e89993ef3aab4cfb329189881d5951afd3685"
+      },
+      "road-cruby": {
+        "io.buildah.version": "1.45.2",
+        "org.opencontainers.image.revision": "e4c68794206ae1b00933c2434c3ad984cb62a93a"
+      },
+      "road": {
+        "io.buildah.version": "1.45.2",
+        "org.opencontainers.image.revision": "e4c68794206ae1b00933c2434c3ad984cb62a93a",
+        "org.opencontainers.image.version": "24.04"
+      },
+      "rust": {
+        "io.buildah.version": "1.45.2",
+        "org.opencontainers.image.description": "",
+        "org.opencontainers.image.licenses": "MIT",
+        "org.opencontainers.image.source": ""
+      },
+      "c": {
+        "io.buildah.version": "1.45.2",
+        "org.opencontainers.image.revision": "873a51f523de5a0cc235884e5725cfb5521d2027"
+      }
+    },
+    "source_revisions": {
+      "rails": {
+        "head": "b48ff195ad4d7d50774db9ae563df07315cd1208",
+        "dirty": false
+      },
+      "sinatra": {
+        "head": "e8656472afec589355580544d8632daaebec408e",
+        "dirty": false
+      },
+      "rage": {
+        "head": "620aa7d0fd5a0fae9f63f73d68586893fde03385",
+        "dirty": false
+      },
+      "roda": {
+        "head": "a15eb698a6de0b9f8dd7b71b41c702d5059c41cf",
+        "dirty": false
+      },
+      "roda-puma": {
+        "head": "688f5c4120ac5862fdab99d706f2109799ce7577",
+        "dirty": false
+      },
+      "ractor": {
+        "head": "353e89993ef3aab4cfb329189881d5951afd3685",
+        "dirty": false
+      },
+      "road-cruby": {
+        "head": "e4c68794206ae1b00933c2434c3ad984cb62a93a",
+        "dirty": false
+      },
+      "road": {
+        "head": "e4c68794206ae1b00933c2434c3ad984cb62a93a",
+        "dirty": false
+      },
+      "rust": {
+        "head": "2c2092271b9c342b7bf0319241fc571cba12ab69",
+        "dirty": false
+      },
+      "c": {
+        "head": "873a51f523de5a0cc235884e5725cfb5521d2027",
+        "dirty": false
+      }
+    },
+    "preflight_only": false,
+    "topology": {
+      "rails": {
+        "http_workers": "3",
+        "threads": "5",
+        "jobs": "Redis/Resque",
+        "cable": "Action Cable",
+        "response_cache_mb": "64"
+      },
+      "sinatra": {
+        "http_workers": "3",
+        "runtime": "Falcon",
+        "cable": "Redis",
+        "response_cache_mb": "64"
+      },
+      "rage": {
+        "http_workers": "3",
+        "runtime": "Rage/Iodine",
+        "response_cache_mb": "64"
+      },
+      "roda": {
+        "http_workers": "3",
+        "runtime": "Falcon",
+        "cable": "Redis",
+        "response_cache_mb": "64"
+      },
+      "roda-puma": {
+        "http_workers": "3",
+        "threads": "5",
+        "jobs": "durable SQLite",
+        "cable": "native websocket",
+        "response_cache_mb": "64"
+      },
+      "ractor": {
+        "processes": 1,
+        "runtime": "Falcon in worker Ractors",
+        "jobs": "in-process",
+        "cable": "in-process",
+        "response_cache_mb": "64"
+      },
+      "road-cruby": {
+        "http_workers": "3",
+        "threads": "4",
+        "runtime": "CRuby",
+        "cable": "native",
+        "jobs": "forked jobs process",
+        "response_cache_mb": "64"
+      },
+      "road": {
+        "http_workers": "3",
+        "threads": "4",
+        "runtime": "Spinel native",
+        "cable": "native",
+        "jobs": "forked jobs process",
+        "response_cache_mb": "64"
+      },
+      "rust": {
+        "processes": 1,
+        "readers": "5",
+        "job_workers": "3",
+        "cable": "native tokio",
+        "jobs": "in-process",
+        "response_cache_mb": "64"
+      },
+      "c": {
+        "processes": 1,
+        "http_loops": "affinity, capped at 4",
+        "cache_bytes": "67108864",
+        "jobs": "in-process"
+      }
+    },
+    "runtimes": {
+      "rails": "rails",
+      "sinatra": "sinatra",
+      "rage": "rage",
+      "roda": "roda",
+      "roda-puma": "roda-puma",
+      "ractor": "ractor",
+      "road-cruby": "road",
+      "road": "road",
+      "rust": "rust",
+      "c": "c"
+    },
+    "complete": true
+  },
+  "results": {
+    "rails": {
+      "room_show": {
+        "median_rps": 2917.5,
+        "runs": [
+          2705.1,
+          2945.8,
+          2917.5
+        ]
+      },
+      "messages_page": {
+        "median_rps": 2807.8,
+        "runs": [
+          2601.9,
+          2826.9,
+          2807.8
+        ]
+      },
+      "sidebar": {
+        "median_rps": 3119.4,
+        "runs": [
+          2655.7,
+          3134.5,
+          3119.4
+        ]
+      },
+      "search": {
+        "median_rps": 3003.8,
+        "runs": [
+          2608.5,
+          3003.8,
+          3040.7
+        ]
+      },
+      "post_message": {
+        "median_rps": 294.0,
+        "runs": [
+          289.7,
+          299.4,
+          294.0
+        ]
+      }
+    },
+    "sinatra": {
+      "room_show": {
+        "median_rps": 18481.5,
+        "runs": [
+          18586.3,
+          18399.3,
+          18481.5
+        ]
+      },
+      "messages_page": {
+        "median_rps": 19847.9,
+        "runs": [
+          19847.9,
+          19694.3,
+          19857.2
+        ]
+      },
+      "sidebar": {
+        "median_rps": 18190.7,
+        "runs": [
+          18281.2,
+          18190.2,
+          18190.7
+        ]
+      },
+      "search": {
+        "median_rps": 18151.1,
+        "runs": [
+          18009.5,
+          18151.1,
+          18277.8
+        ]
+      },
+      "post_message": {
+        "median_rps": 1423.1,
+        "runs": [
+          1418.3,
+          1423.5,
+          1423.1
+        ]
+      }
+    },
+    "rage": {
+      "room_show": {
+        "median_rps": 23542.9,
+        "runs": [
+          23709.7,
+          23542.9,
+          23423.0
+        ]
+      },
+      "messages_page": {
+        "median_rps": 28943.4,
+        "runs": [
+          28943.4,
+          29007.0,
+          28806.7
+        ]
+      },
+      "sidebar": {
+        "median_rps": 30882.3,
+        "runs": [
+          30504.5,
+          30925.1,
+          30882.3
+        ]
+      },
+      "search": {
+        "median_rps": 30894.9,
+        "runs": [
+          30894.9,
+          30930.6,
+          30733.9
+        ]
+      },
+      "post_message": {
+        "median_rps": 1626.1,
+        "runs": [
+          1570.6,
+          1626.1,
+          1640.2
+        ]
+      }
+    },
+    "roda": {
+      "room_show": {
+        "median_rps": 21362.4,
+        "runs": [
+          21312.7,
+          21382.7,
+          21362.4
+        ]
+      },
+      "messages_page": {
+        "median_rps": 23585.7,
+        "runs": [
+          23585.7,
+          23576.5,
+          23598.3
+        ]
+      },
+      "sidebar": {
+        "median_rps": 22697.9,
+        "runs": [
+          22527.9,
+          22697.9,
+          22738.1
+        ]
+      },
+      "search": {
+        "median_rps": 22930.9,
+        "runs": [
+          22930.9,
+          23044.0,
+          22914.2
+        ]
+      },
+      "post_message": {
+        "median_rps": 1339.5,
+        "runs": [
+          1339.5,
+          1349.3,
+          1338.7
+        ]
+      }
+    },
+    "roda-puma": {
+      "room_show": {
+        "median_rps": 9520.2,
+        "runs": [
+          9520.2,
+          9701.1,
+          9473.8
+        ]
+      },
+      "messages_page": {
+        "median_rps": 10833.4,
+        "runs": [
+          10738.3,
+          10833.4,
+          10848.1
+        ]
+      },
+      "sidebar": {
+        "median_rps": 12451.2,
+        "runs": [
+          12098.3,
+          12451.2,
+          12500.7
+        ]
+      },
+      "search": {
+        "median_rps": 12211.6,
+        "runs": [
+          11618.8,
+          12211.6,
+          12338.4
+        ]
+      },
+      "post_message": {
+        "median_rps": 1025.2,
+        "runs": [
+          1028.6,
+          1025.2,
+          968.9
+        ]
+      }
+    },
+    "ractor": {
+      "room_show": {
+        "median_rps": 5096.7,
+        "runs": [
+          5118.9,
+          4992.7,
+          5096.7
+        ]
+      },
+      "messages_page": {
+        "median_rps": 7350.4,
+        "runs": [
+          7435.2,
+          7201.7,
+          7350.4
+        ]
+      },
+      "sidebar": {
+        "median_rps": 12387.5,
+        "runs": [
+          12342.9,
+          12441.2,
+          12387.5
+        ]
+      },
+      "search": {
+        "median_rps": 8886.8,
+        "runs": [
+          8950.1,
+          8886.8,
+          8809.0
+        ]
+      },
+      "post_message": {
+        "median_rps": 2234.4,
+        "runs": [
+          2234.8,
+          2182.6,
+          2234.4
+        ]
+      }
+    },
+    "road-cruby": {
+      "room_show": {
+        "median_rps": 60722.7,
+        "runs": [
+          60722.7,
+          60484.8,
+          61884.5
+        ]
+      },
+      "messages_page": {
+        "median_rps": 65101.7,
+        "runs": [
+          65101.7,
+          64604.5,
+          65386.1
+        ]
+      },
+      "sidebar": {
+        "median_rps": 74426.5,
+        "runs": [
+          74426.5,
+          74311.1,
+          74538.4
+        ]
+      },
+      "search": {
+        "median_rps": 32827.0,
+        "runs": [
+          32748.9,
+          32827.0,
+          32899.1
+        ]
+      },
+      "post_message": {
+        "median_rps": 3392.5,
+        "runs": [
+          3354.9,
+          3437.6,
+          3392.5
+        ]
+      }
+    },
+    "road": {
+      "room_show": {
+        "median_rps": 58783.4,
+        "runs": [
+          58783.4,
+          58736.2,
+          58996.4
+        ]
+      },
+      "messages_page": {
+        "median_rps": 61071.7,
+        "runs": [
+          61238.9,
+          60962.2,
+          61071.7
+        ]
+      },
+      "sidebar": {
+        "median_rps": 67346.6,
+        "runs": [
+          67260.0,
+          67346.6,
+          67424.7
+        ]
+      },
+      "search": {
+        "median_rps": 49935.3,
+        "runs": [
+          50133.0,
+          49935.3,
+          49900.9
+        ]
+      },
+      "post_message": {
+        "median_rps": 4064.0,
+        "runs": [
+          4031.7,
+          4064.0,
+          4082.5
+        ]
+      }
+    },
+    "rust": {
+      "room_show": {
+        "median_rps": 31426.0,
+        "runs": [
+          31426.0,
+          31885.6,
+          30906.1
+        ]
+      },
+      "messages_page": {
+        "median_rps": 29930.7,
+        "runs": [
+          29658.9,
+          30054.8,
+          29930.7
+        ]
+      },
+      "sidebar": {
+        "median_rps": 35317.3,
+        "runs": [
+          35046.7,
+          35635.9,
+          35317.3
+        ]
+      },
+      "search": {
+        "median_rps": 35658.6,
+        "runs": [
+          35340.1,
+          35658.6,
+          35668.6
+        ]
+      },
+      "post_message": {
+        "median_rps": 3157.5,
+        "runs": [
+          3149.7,
+          3157.5,
+          3182.2
+        ]
+      }
+    },
+    "c": {
+      "room_show": {
+        "median_rps": 48080.4,
+        "runs": [
+          48080.4,
+          47876.5,
+          49048.7
+        ]
+      },
+      "messages_page": {
+        "median_rps": 50353.5,
+        "runs": [
+          50353.5,
+          49750.3,
+          50995.0
+        ]
+      },
+      "sidebar": {
+        "median_rps": 52768.7,
+        "runs": [
+          52822.1,
+          52712.6,
+          52768.7
+        ]
+      },
+      "search": {
+        "median_rps": 51958.3,
+        "runs": [
+          51958.3,
+          50852.4,
+          52769.6
+        ]
+      },
+      "post_message": {
+        "median_rps": 2309.7,
+        "runs": [
+          2407.1,
+          2287.5,
+          2309.7
+        ]
+      }
+    }
+  }
+}

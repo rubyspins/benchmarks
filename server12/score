@@ -22,12 +22,32 @@ def usage():
     peak = next((int(line) for line in text if line.strip().isdigit()), 0)
     return {"cpu": int(pairs.get("usage_usec", 0)) / 1e6, "peak_mb": peak / 1048576, "steal": int(stat[8]) / 100, "at": time.time()}
 
+class Busy:
+    """The whole machine's CPU while a run lasts, in its busiest 10 seconds: here and on the box."""
+    LOOP = "while sleep 10; do head -1 /proc/stat; done"
+
+    def __enter__(self):
+        remote = ["ssh", f"root@{box}", self.LOOP]
+        self.jobs = [subprocess.Popen(c, stdout=subprocess.PIPE, text=True) for c in (["sh", "-c", self.LOOP], remote)]
+        return self
+
+    def __exit__(self, *_):
+        for job in self.jobs: job.terminate()
+        self.generator, self.server = (self.peak(job.stdout.read()) for job in self.jobs)
+
+    @staticmethod
+    def peak(text):
+        rows = [[int(n) for n in line.split()[1:9]] for line in text.split("\n") if line.startswith("cpu ")]
+        used = [[b - a for a, b in zip(x, y)] for x, y in zip(rows, rows[1:])]
+        return max((round(100 * (sum(u) - u[3] - u[4]) / max(1, sum(u))) for u in used), default=None)
+
 def run(users, ramp, hold):
     summary = out / "last.json"
     summary.unlink(missing_ok=True)
     before = usage()
-    result = subprocess.run(["k6", "run", "-q", "--summary-export", str(summary), "-e", f"BASE_URL=http://{box}", "-e", f"VUS={users}",
-                             "-e", f"RAMP_UP={ramp}", "-e", f"DURATION={hold}", str(root / "challenge/bench/load.js")], capture_output=True, text=True)
+    with Busy() as busy:
+        result = subprocess.run(["k6", "run", "-q", "--summary-export", str(summary), "-e", f"BASE_URL=http://{box}", "-e", f"VUS={users}",
+                                 "-e", f"RAMP_UP={ramp}", "-e", f"DURATION={hold}", str(root / "challenge/bench/load.js")], capture_output=True, text=True)
     after = usage()
     seconds = after["at"] - before["at"]
     metrics = json.loads(summary.read_text())["metrics"] if summary.exists() else {}
@@ -35,7 +55,8 @@ def run(users, ramp, hold):
     entry = {"users": users, "hold": hold, "passed": result.returncode == 0, "k6_exit": result.returncode,
              "p95_ms": time_ms.get("p(95)"), "p99_ms": time_ms.get("p(99)"), "failed": metrics.get("http_req_failed", {}).get("value"),
              "requests": metrics.get("http_reqs", {}).get("count"), "server_cpu_percent": round(100 * (after["cpu"] - before["cpu"]) / seconds),
-             "steal_percent": round(100 * (after["steal"] - before["steal"]) / seconds, 1), "peak_mb": round(after["peak_mb"])}
+             "steal_percent": round(100 * (after["steal"] - before["steal"]) / seconds, 1), "peak_mb": round(after["peak_mb"]),
+             "server_busy_peak": busy.server, "generator_busy_peak": busy.generator}
     print(time.strftime("%T"), entry, flush=True)
     time.sleep(8)
     return entry

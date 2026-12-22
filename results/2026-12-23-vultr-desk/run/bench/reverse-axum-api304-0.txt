@@ -1,0 +1,13 @@
+Running 8s test @ http://127.0.0.1:4690/api/workshops/2
+  2 threads and 32 connections
+  Thread Stats   Avg      Stdev     Max   +/- Stdev
+    Latency     2.39ms  373.75us   5.88ms   75.87%
+    Req/Sec     6.71k   209.65     7.36k    75.31%
+  Latency Distribution
+     50%    2.41ms
+     75%    2.60ms
+     90%    2.80ms
+     99%    3.33ms
+  108091 requests in 8.10s, 15.15MB read
+Requests/sec:  13344.88
+Transfer/sec:      1.87MB
