@@ -32,10 +32,11 @@ end
 # "17,900 / 18,100": one median for each pass.
 def passes(runs, app, &pick) = runs.map { |run| number(median((run[app] || []).filter_map(&pick))) }.join(" / ")
 
-{"http" => "Requests per second", "mixed" => "Reads per second with 10 posts a second"}.each do |kind, title|
+{"http" => "Requests per second", "mixed" => "Reads per second with 10 posts a second",
+ "uncached" => "Requests per second, every page at a new address"}.each do |kind, title|
   runs = Dir["#{DIR}/#{kind}-[0-9]*"].sort.map { |dir| rows(File.basename(dir)) }
   next if runs.empty?
-  key = kind == "http" ? "http" : "mixed_http"
+  key = kind == "mixed" ? "mixed_http" : "http"
   apps = NAMES.keys.select { |app| runs.any? { |run| run[app] } }
   routes = ROUTES.select { |route, _| runs.any? { |run| run.values.flatten.any? { |row| row[key].any? { |s| s["route"] == route } } } }
   sample = ->(row, route) { row[key].find { |s| s["route"] == route } }
