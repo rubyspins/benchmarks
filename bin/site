@@ -18,6 +18,8 @@ median = lambda do |values|
   sorted.size.odd? ? sorted[half] : (sorted[half - 1] + sorted[half]) / 2.0
 end
 
+# bin/loc > results/LABEL/loc.md
+LINES = File.readlines("#{ROOT}/#{label}/loc.md").filter_map { |line| line.match(/\A\| (\S+) \| \h{10} .* (\d+) \|$/)&.captures }.to_h
 http = rows.call("#{label}/campfire/http-*")
 cable = rows.call("#{label}*/campfire/cable")
 APPS.each do |app, (name, language, runtime)|
@@ -29,6 +31,7 @@ APPS.each do |app, (name, language, runtime)|
     run&.dig("throughput", "delivered_msgs_per_sec") unless run.nil? || run["complete"] == false
   end
   fields = {name: name.inspect, language: language.inspect, runtime: runtime&.inspect, kind: (name == "Spin Road" ? "road" : "other").inspect,
-    room: rate.call("room_show"), post: rate.call("post_message"), live: median.call(live)&.round, memory: median.call(mine.map { |row| row["memory_mb"] })&.round}
+    room: rate.call("room_show"), post: rate.call("post_message"), live: median.call(live)&.round, memory: median.call(mine.map { |row| row["memory_mb"] })&.round,
+    code: LINES.fetch(app == "road-cruby" ? "road" : app)}
   puts "    { #{fields.reject { |key, value| value.nil? && key == :runtime }.map { |key, value| "#{key}: #{value.nil? ? "null" : value}" }.join(", ")} }"
 end

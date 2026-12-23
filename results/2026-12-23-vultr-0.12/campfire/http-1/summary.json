@@ -1,0 +1,619 @@
+{
+  "metadata": {
+    "verification_revision": "ec02debb3e44f40b8778a6a42db3c4515b2f9eaf",
+    "response_validation": "route-contract-v1",
+    "started_at": "2026-12-23T10:10:06Z",
+    "seed_sha256": "9f154d3f2e6c8e370f8d79560bbfdc7034a1d0d8ad3867f99fd2dd1cf523b583",
+    "server_cpus": "0-3",
+    "client_cpus": "4-7",
+    "network": "host",
+    "gzip": true,
+    "duration": 8,
+    "concurrencies": "16",
+    "rounds": 3,
+    "loadgen_sha256": "5f45991fe7ba439d14747cab70d0e17a133de071756a7009952a96a09d68dbd3",
+    "routes": "room_show,messages_page,sidebar,search,avatar,static_css,up,post_message",
+    "profile": "read-and-post-v1",
+    "mixed_writer": null,
+    "images": {
+      "rails": "sha256:0a475ea1cce903660b5e5125277a5ef3277966203440c8bb5a0559c5741bb3e1",
+      "sinatra": "sha256:80b5311863ce607b84a023629088e6d28d3b0e58653faaef1f157b6f8505cee7",
+      "rage": "sha256:54a22620be86e57c2265812f74b83510ccd879074a3ed31f0fdb7e643b8a8e5c",
+      "roda": "sha256:98354168fcf941c5113f7270706fb826c8286f1bc49f0b545da6836ca7f65c37",
+      "roda-puma": "sha256:7f02a7db59d80902f5a38b76229317d2e171704b3758bc6cfbc734a183ec3da9",
+      "ractor": "sha256:594b7ded89652bb4972963dfe8abd5f8bb8720cb6cd72205b6f1b8f9a4d2257a",
+      "road-cruby": "sha256:1c146ae71a0ac3dcbb6021352e7183ca2a29e8e44241313c99d61d0f9c78c5fe",
+      "road": "sha256:d6d5ca3416fed9b1b4842ad9b88d581f35eeb0a10f959b663e0853e8dcb2def4",
+      "rust": "sha256:6f9630d585e0d3cec6fba17311ec63d6efc6bc8ecd39b46aed627f5c656f9664",
+      "c": "sha256:3d9c8e8cf31a8798e6ebbc974dd41421b8d157a00a30bd757d12c61e442c3e75"
+    },
+    "image_labels": {
+      "rails": {
+        "org.opencontainers.image.description": "",
+        "org.opencontainers.image.licenses": "MIT",
+        "org.opencontainers.image.revision": "b48ff195ad4d7d50774db9ae563df07315cd1208",
+        "org.opencontainers.image.source": ""
+      },
+      "sinatra": {
+        "org.opencontainers.image.revision": "e8656472afec589355580544d8632daaebec408e"
+      },
+      "rage": {
+        "org.opencontainers.image.revision": "620aa7d0fd5a0fae9f63f73d68586893fde03385"
+      },
+      "roda": {
+        "org.opencontainers.image.revision": "a15eb698a6de0b9f8dd7b71b41c702d5059c41cf"
+      },
+      "roda-puma": {
+        "io.campfire.source.sha256": "unknown",
+        "org.opencontainers.image.revision": "688f5c4120ac5862fdab99d706f2109799ce7577"
+      },
+      "ractor": {
+        "org.opencontainers.image.revision": "353e89993ef3aab4cfb329189881d5951afd3685"
+      },
+      "road-cruby": {
+        "org.opencontainers.image.revision": "3e702144171b83bbd2fba53dd717cdd1d234a590"
+      },
+      "road": {
+        "org.opencontainers.image.revision": "3e702144171b83bbd2fba53dd717cdd1d234a590",
+        "org.opencontainers.image.version": "24.04"
+      },
+      "rust": {
+        "org.opencontainers.image.description": "",
+        "org.opencontainers.image.licenses": "MIT",
+        "org.opencontainers.image.revision": "2c2092271b9c342b7bf0319241fc571cba12ab69",
+        "org.opencontainers.image.source": ""
+      },
+      "c": {
+        "org.opencontainers.image.revision": "873a51f523de5a0cc235884e5725cfb5521d2027"
+      }
+    },
+    "source_revisions": {
+      "rails": {
+        "head": "b48ff195ad4d7d50774db9ae563df07315cd1208",
+        "dirty": false
+      },
+      "sinatra": {
+        "head": "e8656472afec589355580544d8632daaebec408e",
+        "dirty": false
+      },
+      "rage": {
+        "head": "620aa7d0fd5a0fae9f63f73d68586893fde03385",
+        "dirty": false
+      },
+      "roda": {
+        "head": "a15eb698a6de0b9f8dd7b71b41c702d5059c41cf",
+        "dirty": false
+      },
+      "roda-puma": {
+        "head": "688f5c4120ac5862fdab99d706f2109799ce7577",
+        "dirty": false
+      },
+      "ractor": {
+        "head": "353e89993ef3aab4cfb329189881d5951afd3685",
+        "dirty": false
+      },
+      "road-cruby": {
+        "head": "3e702144171b83bbd2fba53dd717cdd1d234a590",
+        "dirty": false
+      },
+      "road": {
+        "head": "3e702144171b83bbd2fba53dd717cdd1d234a590",
+        "dirty": false
+      },
+      "rust": {
+        "head": "2c2092271b9c342b7bf0319241fc571cba12ab69",
+        "dirty": false
+      },
+      "c": {
+        "head": "873a51f523de5a0cc235884e5725cfb5521d2027",
+        "dirty": false
+      }
+    },
+    "preflight_only": false,
+    "topology": {
+      "rails": {
+        "http_workers": "3",
+        "threads": "5",
+        "jobs": "Redis/Resque",
+        "cable": "Action Cable",
+        "response_cache_mb": "64"
+      },
+      "sinatra": {
+        "http_workers": "3",
+        "runtime": "Falcon",
+        "cable": "Redis",
+        "response_cache_mb": "64"
+      },
+      "rage": {
+        "http_workers": "3",
+        "runtime": "Rage/Iodine",
+        "response_cache_mb": "64"
+      },
+      "roda": {
+        "http_workers": "3",
+        "runtime": "Falcon",
+        "cable": "Redis",
+        "response_cache_mb": "64"
+      },
+      "roda-puma": {
+        "http_workers": "3",
+        "threads": "5",
+        "jobs": "durable SQLite",
+        "cable": "native websocket",
+        "response_cache_mb": "64"
+      },
+      "ractor": {
+        "processes": 1,
+        "runtime": "Falcon in worker Ractors",
+        "jobs": "in-process",
+        "cable": "in-process",
+        "response_cache_mb": "64"
+      },
+      "road-cruby": {
+        "http_workers": "3",
+        "threads": "4",
+        "runtime": "CRuby",
+        "cable": "native",
+        "jobs": "forked jobs process",
+        "response_cache_mb": "64"
+      },
+      "road": {
+        "http_workers": "3",
+        "threads": "4",
+        "runtime": "Spinel native",
+        "cable": "native",
+        "jobs": "forked jobs process",
+        "response_cache_mb": "64"
+      },
+      "rust": {
+        "processes": 1,
+        "readers": "5",
+        "job_workers": "3",
+        "cable": "native tokio",
+        "jobs": "in-process",
+        "response_cache_mb": "64"
+      },
+      "c": {
+        "processes": 1,
+        "http_loops": "affinity, capped at 4",
+        "cache_bytes": "67108864",
+        "jobs": "in-process"
+      }
+    },
+    "runtimes": {
+      "rails": "rails",
+      "sinatra": "sinatra",
+      "rage": "rage",
+      "roda": "roda",
+      "roda-puma": "roda-puma",
+      "ractor": "ractor",
+      "road-cruby": "road",
+      "road": "road",
+      "rust": "rust",
+      "c": "c"
+    },
+    "complete": true
+  },
+  "results": {
+    "rails": {
+      "room_show": {
+        "median_rps": 2281.0,
+        "runs": [
+          2281.0,
+          2293.7,
+          2243.2
+        ]
+      },
+      "messages_page": {
+        "median_rps": 2209.5,
+        "runs": [
+          2209.5,
+          2395.0,
+          2171.6
+        ]
+      },
+      "sidebar": {
+        "median_rps": 2438.4,
+        "runs": [
+          2438.4,
+          2647.8,
+          2268.0
+        ]
+      },
+      "search": {
+        "median_rps": 2207.6,
+        "runs": [
+          2207.6,
+          2274.1,
+          2165.4
+        ]
+      },
+      "post_message": {
+        "median_rps": 220.9,
+        "runs": [
+          220.9,
+          213.1,
+          225.7
+        ]
+      }
+    },
+    "sinatra": {
+      "room_show": {
+        "median_rps": 11451.1,
+        "runs": [
+          11477.4,
+          11376.1,
+          11451.1
+        ]
+      },
+      "messages_page": {
+        "median_rps": 12117.0,
+        "runs": [
+          12101.4,
+          12117.0,
+          12228.8
+        ]
+      },
+      "sidebar": {
+        "median_rps": 11624.7,
+        "runs": [
+          12342.9,
+          11624.7,
+          11131.0
+        ]
+      },
+      "search": {
+        "median_rps": 11588.0,
+        "runs": [
+          11588.0,
+          11764.8,
+          11159.3
+        ]
+      },
+      "post_message": {
+        "median_rps": 1113.1,
+        "runs": [
+          1101.2,
+          1113.1,
+          1132.8
+        ]
+      }
+    },
+    "rage": {
+      "room_show": {
+        "median_rps": 10163.6,
+        "runs": [
+          10163.6,
+          10289.0,
+          9945.8
+        ]
+      },
+      "messages_page": {
+        "median_rps": 14461.0,
+        "runs": [
+          14419.1,
+          15199.8,
+          14461.0
+        ]
+      },
+      "sidebar": {
+        "median_rps": 16092.6,
+        "runs": [
+          16092.6,
+          15921.1,
+          16454.4
+        ]
+      },
+      "search": {
+        "median_rps": 15638.6,
+        "runs": [
+          15638.6,
+          15564.9,
+          16545.1
+        ]
+      },
+      "post_message": {
+        "median_rps": 1307.3,
+        "runs": [
+          1310.4,
+          1307.3,
+          1284.4
+        ]
+      }
+    },
+    "roda": {
+      "room_show": {
+        "median_rps": 12650.5,
+        "runs": [
+          12650.5,
+          12806.0,
+          12601.3
+        ]
+      },
+      "messages_page": {
+        "median_rps": 13832.0,
+        "runs": [
+          14073.0,
+          13787.1,
+          13832.0
+        ]
+      },
+      "sidebar": {
+        "median_rps": 13451.1,
+        "runs": [
+          13393.0,
+          13451.1,
+          13660.7
+        ]
+      },
+      "search": {
+        "median_rps": 13763.4,
+        "runs": [
+          13763.4,
+          13776.1,
+          13322.5
+        ]
+      },
+      "post_message": {
+        "median_rps": 1085.2,
+        "runs": [
+          1044.4,
+          1085.2,
+          1138.1
+        ]
+      }
+    },
+    "roda-puma": {
+      "room_show": {
+        "median_rps": 4959.0,
+        "runs": [
+          5090.1,
+          4959.0,
+          4923.4
+        ]
+      },
+      "messages_page": {
+        "median_rps": 5897.9,
+        "runs": [
+          5860.0,
+          5897.9,
+          5988.4
+        ]
+      },
+      "sidebar": {
+        "median_rps": 6741.9,
+        "runs": [
+          6919.3,
+          6325.6,
+          6741.9
+        ]
+      },
+      "search": {
+        "median_rps": 7119.7,
+        "runs": [
+          7119.7,
+          6658.1,
+          7296.5
+        ]
+      },
+      "post_message": {
+        "median_rps": 626.3,
+        "runs": [
+          624.3,
+          626.3,
+          632.9
+        ]
+      }
+    },
+    "ractor": {
+      "room_show": {
+        "median_rps": 4412.9,
+        "runs": [
+          4412.9,
+          4440.4,
+          4225.8
+        ]
+      },
+      "messages_page": {
+        "median_rps": 5898.2,
+        "runs": [
+          5898.2,
+          5606.1,
+          5944.7
+        ]
+      },
+      "sidebar": {
+        "median_rps": 8374.1,
+        "runs": [
+          8516.5,
+          8374.1,
+          8340.7
+        ]
+      },
+      "search": {
+        "median_rps": 6569.3,
+        "runs": [
+          6514.7,
+          6788.6,
+          6569.3
+        ]
+      },
+      "post_message": {
+        "median_rps": 1646.2,
+        "runs": [
+          1543.3,
+          1646.2,
+          1730.5
+        ]
+      }
+    },
+    "road-cruby": {
+      "room_show": {
+        "median_rps": 38900.3,
+        "runs": [
+          39379.2,
+          37626.8,
+          38900.3
+        ]
+      },
+      "messages_page": {
+        "median_rps": 42572.4,
+        "runs": [
+          43566.3,
+          41466.5,
+          42572.4
+        ]
+      },
+      "sidebar": {
+        "median_rps": 49660.8,
+        "runs": [
+          51522.9,
+          49660.8,
+          49432.1
+        ]
+      },
+      "search": {
+        "median_rps": 33136.7,
+        "runs": [
+          34897.3,
+          32376.4,
+          33136.7
+        ]
+      },
+      "post_message": {
+        "median_rps": 2596.4,
+        "runs": [
+          2698.8,
+          2567.3,
+          2596.4
+        ]
+      }
+    },
+    "road": {
+      "room_show": {
+        "median_rps": 35392.7,
+        "runs": [
+          35392.7,
+          34144.5,
+          36564.7
+        ]
+      },
+      "messages_page": {
+        "median_rps": 38662.4,
+        "runs": [
+          40632.5,
+          36837.7,
+          38662.4
+        ]
+      },
+      "sidebar": {
+        "median_rps": 44404.4,
+        "runs": [
+          46440.5,
+          44113.0,
+          44404.4
+        ]
+      },
+      "search": {
+        "median_rps": 40167.1,
+        "runs": [
+          39600.5,
+          40956.0,
+          40167.1
+        ]
+      },
+      "post_message": {
+        "median_rps": 3257.8,
+        "runs": [
+          3257.8,
+          3274.1,
+          3006.4
+        ]
+      }
+    },
+    "rust": {
+      "room_show": {
+        "median_rps": 22652.4,
+        "runs": [
+          22801.3,
+          22652.4,
+          20784.8
+        ]
+      },
+      "messages_page": {
+        "median_rps": 21811.2,
+        "runs": [
+          22020.7,
+          21811.2,
+          20294.7
+        ]
+      },
+      "sidebar": {
+        "median_rps": 24923.0,
+        "runs": [
+          26470.8,
+          24923.0,
+          24216.9
+        ]
+      },
+      "search": {
+        "median_rps": 24449.6,
+        "runs": [
+          25947.5,
+          23967.4,
+          24449.6
+        ]
+      },
+      "post_message": {
+        "median_rps": 2587.3,
+        "runs": [
+          2587.3,
+          3011.7,
+          2574.2
+        ]
+      }
+    },
+    "c": {
+      "room_show": {
+        "median_rps": 32946.6,
+        "runs": [
+          32946.6,
+          32854.5,
+          33017.7
+        ]
+      },
+      "messages_page": {
+        "median_rps": 35326.6,
+        "runs": [
+          35326.6,
+          34621.2,
+          35702.2
+        ]
+      },
+      "sidebar": {
+        "median_rps": 35806.8,
+        "runs": [
+          35492.8,
+          36060.4,
+          35806.8
+        ]
+      },
+      "search": {
+        "median_rps": 36546.6,
+        "runs": [
+          36546.6,
+          35799.2,
+          37025.8
+        ]
+      },
+      "post_message": {
+        "median_rps": 2150.1,
+        "runs": [
+          2163.3,
+          2150.1,
+          2119.2
+        ]
+      }
+    }
+  }
+}

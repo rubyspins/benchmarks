@@ -1,0 +1,55 @@
+{
+  "metadata": {
+    "verification_revision": "ec02debb3e44f40b8778a6a42db3c4515b2f9eaf",
+    "response_validation": "route-contract-v1",
+    "started_at": "2026-12-23T11:59:19Z",
+    "seed_sha256": "9f154d3f2e6c8e370f8d79560bbfdc7034a1d0d8ad3867f99fd2dd1cf523b583",
+    "server_cpus": "0-3",
+    "client_cpus": "4-7",
+    "network": "host",
+    "gzip": true,
+    "duration": 8,
+    "concurrencies": "16",
+    "rounds": 2,
+    "loadgen_sha256": "5f45991fe7ba439d14747cab70d0e17a133de071756a7009952a96a09d68dbd3",
+    "routes": "",
+    "profile": "cable",
+    "mixed_writer": null,
+    "images": {
+      "c": "sha256:3d9c8e8cf31a8798e6ebbc974dd41421b8d157a00a30bd757d12c61e442c3e75"
+    },
+    "image_labels": {
+      "c": {
+        "org.opencontainers.image.revision": "873a51f523de5a0cc235884e5725cfb5521d2027"
+      }
+    },
+    "source_revisions": {
+      "c": {
+        "head": "873a51f523de5a0cc235884e5725cfb5521d2027",
+        "dirty": false
+      }
+    },
+    "preflight_only": false,
+    "topology": {
+      "c": {
+        "processes": 1,
+        "http_loops": "affinity, capped at 4",
+        "cache_bytes": "67108864",
+        "jobs": "in-process"
+      }
+    },
+    "runtimes": {
+      "c": "c"
+    },
+    "complete": true
+  },
+  "results": {
+    "c": {
+      "room_show": null,
+      "messages_page": null,
+      "sidebar": null,
+      "search": null,
+      "post_message": null
+    }
+  }
+}

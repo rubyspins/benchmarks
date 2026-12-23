@@ -1,0 +1,27 @@
+{
+  "avg_bytes": 8520,
+  "conc": 4,
+  "errors": 0,
+  "gzip": true,
+  "invalid_reasons": {
+  },
+  "invalid_responses": 0,
+  "latency": {
+    "max_ms": 137.599,
+    "mean_ms": 2.86,
+    "n": 2794,
+    "p50_ms": 2.419,
+    "p90_ms": 4.211,
+    "p99_ms": 8.287
+  },
+  "ok": 2794,
+  "path": "/searches?q=coffee",
+  "rps": 1393.6,
+  "secs": 2.0,
+  "statuses": {
+    "200": 2794
+  },
+  "validation": "route-contract-v1",
+  "steal_percent": 0.06,
+  "generator_cpu_percent": 11.764009619540655
+}
