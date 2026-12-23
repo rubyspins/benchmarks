@@ -53,6 +53,20 @@ Memory of all processes together, in MB:
 | Rust | 113 / 113 |
 | C | 49 / 49 |
 
+Lines of backend code, counted by [Basecamp's rules](https://github.com/basecamp/once-campfire-verification/blob/main/docs/performance-review.md#application-source-size): code and the executable lines of templates, without blank lines, comments, tests, generated files, frontend or libraries (`bin/loc`):
+
+| App | Code | Templates | Total |
+|---|---:|---:|---:|
+| Rails | 4,456 | 1,054 | 5,510 |
+| Sinatra (Falcon) | 4,839 | 617 | 5,456 |
+| Rage | 5,103 | 617 | 5,720 |
+| Roda (Falcon) | 5,098 | 617 | 5,715 |
+| Roda (Puma) | 4,557 | 960 | 5,517 |
+| Ractors (Falcon) | 13,883 | 637 | 14,520 |
+| **Road**, CRuby and native | 4,098 | 728 | 4,826 |
+| Rust | 30,066 | 873 | 30,939 |
+| C | 94,651 | 0 | 94,651 |
+
 `bin/report 2026-12-23-vultr-0.12` prints the rest, such as latency. Live messages are in `results/2026-12-23-vultr-0.12-cable-*`.
 
 **Read them with care**
@@ -60,6 +74,7 @@ Memory of all processes together, in MB:
 - We tuned Road's port for this app. The others are as their authors wrote them, except that `campfire/build` gives four Ruby ports the newer order of search results that the harness expects.
 - The fast apps answer the first four routes from finished pages in memory. "Pages at new addresses" shows them without.
 - C did not keep 100 people connected here, and we have not found out why. Roda on Puma keeps its own database, which could not take our test accounts.
+- Lines of code leave out every library, our own gems included. Rails is counted before it gained voice messages, custom emoji and imports, which no other version has. `bin/loc --check` comes within 1% of the counts Basecamp published for Rails, Rust and C.
 - We call it a win only when the ranges of both passes don't overlap. Road on CRuby and Rust tie at posting, for example.
 
 ## Campfire
