@@ -25,6 +25,8 @@ class Feed < Road
       db.exec("PRAGMA mmap_size=1073741824")
       db.exec("PRAGMA cache_size=-65536")
       db.exec("PRAGMA temp_store=MEMORY")
+      # Only this process uses the file, so it can keep the lock and the WAL index to itself.
+      db.exec("PRAGMA locking_mode=EXCLUSIVE") if ENV["FEED_EXCLUSIVE"]
       @ping = db.prepare("SELECT 1")
       @feed = db.prepare("SELECT '{\"posts\":[' || group_concat(item, ',') || ']}' FROM " \
                          "(SELECT json_object('id', p.id, 'body', p.body, 'created_at', p.created_at, 'author', u.username, " \
