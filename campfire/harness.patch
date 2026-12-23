@@ -1,8 +1,65 @@
+diff --git a/bench/cable_people.rb b/bench/cable_people.rb
+new file mode 100644
+index 0000000..9349d20
+--- /dev/null
++++ b/bench/cable_people.rb
+@@ -0,0 +1,45 @@
++# Listeners for the cable profile who are separate people: each gets an account, a membership of the
++# room and a session, written to a file for loadgen's --sessions. Without it every socket is one session.
++require "base64"
++require "cgi"
++require "openssl"
++require "securerandom"
++
++module CablePeople
++  module_function
++
++  def write(sql, db, cookie, secret, room, streams, count, path)
++    name, value = cookie.split("; ").find { |pair| pair.include?("session_token=") }.split("=", 2)
++    data, signature = CGI.unescape(value).split("--")
++    signer = signer_for(secret, data, signature)
++    envelope = JSON.parse(Base64.decode64(data))
++    # The sidebar stream of one person can't be another's.
++    shared = streams.reject { |stream| Base64.decode64(stream.split("|").last.split("--").first).include?("user") }
++    channels = [{channel: "PresenceChannel", room_id: room}, {channel: "UnreadRoomsChannel"}, {channel: "HeartbeatChannel"}] +
++      shared.map { |stream| {channel: stream.split("|").first, signed_stream_name: stream.split("|").last} }
++    tokens = Array.new(count) { SecureRandom.alphanumeric(24) }
++    now = "strftime('%Y-%m-%d %H:%M:%f000','now')"
++    first = sql.call(db, "SELECT MAX(id) AS id FROM users").first.fetch("id") + 1
++    rows = ->(&block) { tokens.each_index.map { |index| "(#{block.call(first + index, tokens[index])})" }.join(",") }
++    sql.call(db, "BEGIN IMMEDIATE;" \
++      "INSERT INTO users(id,name,email_address,role,status,created_at,updated_at) VALUES #{rows.call { |id, _| "#{id},'Listener #{id}','listener#{id}@example.com',0,0,#{now},#{now}" }};" \
++      "INSERT INTO memberships(room_id,user_id,involvement,created_at,updated_at) VALUES #{rows.call { |id, _| "#{room},#{id},'mentions',#{now},#{now}" }};" \
++      "INSERT INTO sessions(user_id,token,user_agent,ip_address,last_active_at,created_at,updated_at) VALUES #{rows.call { |id, token| "#{id},'#{token}','bench','127.0.0.1',#{now},#{now},#{now}" }};COMMIT;")
++    File.write(path, tokens.map { |token|
++      message = Base64.strict_encode64(JSON.generate(token))
++      signed = Base64.strict_encode64(JSON.generate({"_rails" => envelope.fetch("_rails").merge("message" => message)}))
++      ["#{name}=#{CGI.escape("#{signed}--#{signer.call(signed)}")}", *channels.map { |channel| JSON.generate(channel) }].join("\t")
++    }.join("\n"))
++    path
++  end
++
++  # Rails' "signed cookie" key, with whichever digests made this cookie's signature.
++  def signer_for(secret, data, signature)
++    %w[SHA256 SHA1].product(%w[SHA1 SHA256]).each do |key_digest, digest|
++      key = OpenSSL::PKCS5.pbkdf2_hmac(secret, "signed cookie", 1000, 64, key_digest)
++      signer = ->(text) { OpenSSL::HMAC.hexdigest(digest, key, text) }
++      return signer if signer.call(data) == signature
++    end
++    raise "could not sign as the app does"
++  end
++end
 diff --git a/bench/compare.rb b/bench/compare.rb
-index 9e1f15f..ae3e32b 100644
+index 9e1f15f..6fbe6cc 100644
 --- a/bench/compare.rb
 +++ b/bench/compare.rb
-@@ -11,7 +11,7 @@ repo = File.expand_path("..", __dir__)
+@@ -1,4 +1,5 @@
+ # Native production comparison. Outputs stay in ignored tmp; never benchmarks a stub app.
++require_relative "cable_people"
+ require_relative "comparison_support"
+ require_relative "http_client"
+ require_relative "validate_acks"
+@@ -11,7 +12,7 @@ repo = File.expand_path("..", __dir__)
  workspace = File.dirname(repo)
  work = File.join(repo, "tmp/bench")
  options = { apps: "rails,django,laravel,express,elixir,go,rust,c", rounds: 3, duration: 8, concurrencies: "16", port: 25130,
@@ -11,7 +68,7 @@ index 9e1f15f..ae3e32b 100644
    loadgen: ENV.fetch("LOADGEN", File.join(repo, "loadgen/target/release/loadgen")),
    env_file: ENV.fetch("BENCH_ENV_FILE", File.join(repo, "fixtures/default/reference.env")),
    output: File.join(work, "results", "#{Time.now.utc.strftime('%Y%m%d-%H%M%S')}-#{Process.pid}"), cpus: "8-11", client_cpus: "12-15",
-@@ -29,7 +29,7 @@ OptionParser.new do |parser|
+@@ -29,7 +30,7 @@ OptionParser.new do |parser|
  end.parse!
  raise "use at least two rounds" unless options[:rounds] >= 2
  apps = options[:apps].split(",")
@@ -20,7 +77,7 @@ index 9e1f15f..ae3e32b 100644
  raise "apps must be nonempty, unique and supported" unless !apps.empty? && apps.uniq == apps && apps.all? { |app| allowed.include?(app) }
  selected_routes = options[:routes].split(",")
  raise "unknown or empty route selection" unless !selected_routes.empty? && (selected_routes - %w[room_show messages_page sidebar search avatar static_css up post_message]).empty?
-@@ -40,7 +40,11 @@ if mixed
+@@ -40,7 +41,11 @@ if mixed
    selected_routes &= %w[room_show messages_page sidebar search]
    raise "mixed profile requires a read route" if selected_routes.empty?
  end
@@ -33,7 +90,7 @@ index 9e1f15f..ae3e32b 100644
  env_name = ->(app) { app.upcase.tr("-", "_") }
  labels = JSON.parse(File.read(File.join(options[:seed], "labels.json")))
  original_seed_sha = Digest::SHA256.file(File.join(options[:seed], "db/production.sqlite3")).hexdigest
-@@ -50,8 +54,10 @@ base = "http://127.0.0.1:#{options[:port]}"
+@@ -50,8 +55,10 @@ base = "http://127.0.0.1:#{options[:port]}"
  raise "output already exists: #{options[:output]}" if File.exist?(options[:output])
  sample_number = 0
  fixture_env = File.readlines(options[:env_file], chomp: true).reject { |line| line.empty? || line.start_with?("#") }.to_h { |line| line.split("=", 2) }
@@ -44,7 +101,7 @@ index 9e1f15f..ae3e32b 100644
    cpu_before = Process.times
    value =   if ENV["LOADGEN_DEBUG"]
      output, errors, status = Open3.capture3("taskset", "-c", options[:client_cpus], options[:loadgen], *args)
-@@ -63,6 +69,8 @@ lg = ->(*args) do
+@@ -63,6 +70,8 @@ lg = ->(*args) do
    end
    if args.first == "http"
      cpu_after = Process.times
@@ -53,7 +110,7 @@ index 9e1f15f..ae3e32b 100644
      value["generator_cpu_percent"] = 100.0 * (cpu_after.cutime + cpu_after.cstime - cpu_before.cutime - cpu_before.cstime) / (clock - started)
      sample_number += 1
      write_json(File.join(options[:output], "raw", "http-#{sample_number}.json"), value)
-@@ -74,7 +82,7 @@ results = []
+@@ -74,7 +83,7 @@ results = []
  metadata = { verification_revision: run("git", "-C", repo, "rev-parse", "HEAD").strip, response_validation: "route-contract-v1", started_at: Time.now.utc.iso8601, seed_sha256: original_seed_sha, server_cpus: options[:cpus],
    client_cpus: options[:client_cpus], network: "host", gzip: true, duration: options[:duration],
    concurrencies: options[:concurrencies], rounds: options[:rounds], loadgen_sha256: Digest::SHA256.file(options[:loadgen]).hexdigest,
@@ -62,7 +119,7 @@ index 9e1f15f..ae3e32b 100644
    mixed_writer: mixed ? {clients: 1, maximum_writes_per_second: options[:mixed_write_rate], room: write_room, catch_up: false} : nil, images: {}, image_labels: {}, source_revisions: {}, preflight_only: options[:preflight] }
  sql = ->(db, query) do
    readonly = query.match?(/\ASELECT/i)
-@@ -105,6 +113,10 @@ begin
+@@ -105,6 +114,10 @@ begin
        FileUtils.mkdir_p(File.join(data, "logs"))
        db = File.join(data, "db/production.sqlite3")
        sql.call(db, "PRAGMA user_version=1;") if kind == "c"
@@ -73,7 +130,7 @@ index 9e1f15f..ae3e32b 100644
        sql.call(db, "UPDATE push_subscriptions SET endpoint = 'https://127.0.0.1:9/push/' || id; UPDATE webhooks SET url = 'http://127.0.0.1:9/hook/' || id;")
        raise "invalid seed" unless sql.call(db, "SELECT COUNT(*) AS n FROM messages WHERE room_id=#{room}").first.fetch("n") > 50
        initial_max_id = sql.call(db, "SELECT MAX(id) AS id FROM messages").first.fetch("id")
-@@ -126,6 +138,11 @@ begin
+@@ -126,6 +139,11 @@ begin
        when "laravel" then {http: "FrankenPHP/Octane", jobs: "leased auxiliary SQLite", cable: "native ReactPHP"}
        when "c" then {processes: 1, http_loops: config.fetch("CF_LOOPS", "affinity, capped at 4"), cache_bytes: config.fetch("CF_CACHE_BYTES", "67108864"), jobs: "in-process"}
        when "cpp" then {processes: 1, page_cache_mb: config.fetch("CAMPFIRE_PAGE_CACHE_MB", "32"), cable: "native", jobs: "in-process"}
@@ -85,7 +142,7 @@ index 9e1f15f..ae3e32b 100644
        when "django" then {http_workers: config.fetch("WEB_WORKERS", config["REDIS_URL"].to_s.empty? ? "1" : "affinity, capped at 4"), runtime: "ASGI/Uvicorn", cable: "native", jobs: "leased auxiliary SQLite"}
        end
        unless %w[c cpp].include?(kind)
-@@ -149,15 +166,22 @@ begin
+@@ -149,15 +167,22 @@ begin
          sleep 0.1
        end
        run("docker", "exec", "--user", "root", container, "chmod", "-R", "a+rwX", "/rails/storage/db")
@@ -110,7 +167,7 @@ index 9e1f15f..ae3e32b 100644
        contracts = prepared.fetch(:contracts)
        preflight = prepared.fetch(:preflight)
        row = { app: app, round: iteration + 1, preflight: preflight, http: [], mixed_http: [], load_start: File.read("/proc/loadavg").strip }
-@@ -166,7 +190,7 @@ begin
+@@ -166,7 +191,7 @@ begin
        unless options[:preflight]
          routes.each do |name, path|
            next unless selected_routes.include?(name)
@@ -119,7 +176,7 @@ index 9e1f15f..ae3e32b 100644
            warm_audit = []
            unless path
              audit = File.join(data, "post-warmup-#{name}.jsonl")
-@@ -207,14 +231,36 @@ begin
+@@ -207,14 +232,42 @@ begin
            end
          end
        end
@@ -127,9 +184,15 @@ index 9e1f15f..ae3e32b 100644
 +      pss, = Open3.capture3("docker", "exec", container, "sh", "-c", "cat /proc/[0-9]*/smaps_rollup 2>/dev/null")
 +      kilobytes = pss.scan(/^Pss:\s+(\d+)/).flatten.sum(&:to_i)
 +      row[:memory_mb] = kilobytes.positive? ? (kilobytes / 1024.0).round(1) : nil
++      # CABLE_PEOPLE=1: every listener is someone else, as in a real room.
++      people = lambda do |count|
++        next [] unless ENV["CABLE_PEOPLE"] == "1"
++        path = File.join(data, "people-#{count}.tsv")
++        ["--sessions", CablePeople.write(sql, db, cookie, fixture_env.fetch("SECRET_KEY_BASE"), room, scrape.fetch("streams"), count, path)]
++      end
 +      row[:cable] = options[:preflight] ? [] : cable_clients.map do |count|
 +        value = lg.call("cable", "--base", base, "--cookie", cookie, "--room", room.to_s, "--csrf", csrf,
-+          "--streams", scrape.fetch("streams").join(","), "--clients", count.to_s)
++          "--streams", scrape.fetch("streams").join(","), "--clients", count.to_s, *people.call(count))
 +        complete = value.fetch("ready") == count && value.fetch("failed").zero? && value.dig("latency", "post_errors").zero?
 +        unless complete
 +          # an app that cannot hold this many is a result: note it and go on
@@ -159,7 +222,7 @@ index 9e1f15f..ae3e32b 100644
        row[:richtext_http_posts] = richtext_posts
        row[:persisted_writes] = actual_messages - initial_messages
        row[:load_end] = File.read("/proc/loadavg").strip
-@@ -235,7 +281,7 @@ begin
+@@ -235,7 +288,7 @@ begin
      [app, values]
    end
    metadata[:complete] = true
