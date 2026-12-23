@@ -1,5 +1,5 @@
 source "https://rubygems.org"
 
 gem "nio4r" # epoll for Road::Server on CRuby
-gem "spin-off", github: "rubyspins/spinoff", branch: "feat/json-queries"
-gem "spin-road", github: "rubyspins/spin-road", branch: "feat/request-helpers"
+gem "spin-off", "~> 0.12.1"
+gem "spin-road", "~> 0.12.2"
