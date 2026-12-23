@@ -1,0 +1,56 @@
+{
+  "metadata": {
+    "verification_revision": "ec02debb3e44f40b8778a6a42db3c4515b2f9eaf",
+    "response_validation": "route-contract-v1",
+    "started_at": "2026-12-23T11:48:41Z",
+    "seed_sha256": "9f154d3f2e6c8e370f8d79560bbfdc7034a1d0d8ad3867f99fd2dd1cf523b583",
+    "server_cpus": "0-3",
+    "client_cpus": "4-7",
+    "network": "host",
+    "gzip": true,
+    "duration": 8,
+    "concurrencies": "16",
+    "rounds": 2,
+    "loadgen_sha256": "5f45991fe7ba439d14747cab70d0e17a133de071756a7009952a96a09d68dbd3",
+    "routes": "",
+    "profile": "cable",
+    "mixed_writer": null,
+    "images": {
+      "ractor": "sha256:594b7ded89652bb4972963dfe8abd5f8bb8720cb6cd72205b6f1b8f9a4d2257a"
+    },
+    "image_labels": {
+      "ractor": {
+        "org.opencontainers.image.revision": "353e89993ef3aab4cfb329189881d5951afd3685"
+      }
+    },
+    "source_revisions": {
+      "ractor": {
+        "head": "353e89993ef3aab4cfb329189881d5951afd3685",
+        "dirty": false
+      }
+    },
+    "preflight_only": false,
+    "topology": {
+      "ractor": {
+        "processes": 1,
+        "runtime": "Falcon in worker Ractors",
+        "jobs": "in-process",
+        "cable": "in-process",
+        "response_cache_mb": "64"
+      }
+    },
+    "runtimes": {
+      "ractor": "ractor"
+    },
+    "complete": true
+  },
+  "results": {
+    "ractor": {
+      "room_show": null,
+      "messages_page": null,
+      "sidebar": null,
+      "search": null,
+      "post_message": null
+    }
+  }
+}

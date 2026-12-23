@@ -1,0 +1,27 @@
+{
+  "avg_bytes": 5872,
+  "conc": 16,
+  "errors": 0,
+  "gzip": true,
+  "invalid_reasons": {
+  },
+  "invalid_responses": 0,
+  "latency": {
+    "max_ms": 3.865,
+    "mean_ms": 1.29,
+    "n": 98769,
+    "p50_ms": 1.198,
+    "p90_ms": 1.806,
+    "p99_ms": 2.447
+  },
+  "ok": 98769,
+  "path": "/users/me/sidebar",
+  "rps": 12342.9,
+  "secs": 8.0,
+  "statuses": {
+    "200": 98769
+  },
+  "validation": "route-contract-v1",
+  "steal_percent": 0.02,
+  "generator_cpu_percent": 33.05959290150632
+}

@@ -1,0 +1,27 @@
+{
+  "avg_bytes": 3354,
+  "conc": 16,
+  "errors": 0,
+  "gzip": true,
+  "invalid_reasons": {
+  },
+  "invalid_responses": 0,
+  "latency": {
+    "max_ms": 7.067,
+    "mean_ms": 0.44,
+    "n": 290924,
+    "p50_ms": 0.374,
+    "p90_ms": 0.607,
+    "p99_ms": 1.661
+  },
+  "ok": 290924,
+  "path": "/users/eyJfcmFpbHMiOnsiZGF0YSI6MTQ5MDg3NjU5LCJwdXIiOiJ1c2VyL2F2YXRhciJ9fQ--8b3b4589598f7c3197bbafc39a7115356142f537672abdc2ccf2d6c011152d0a/avatar",
+  "rps": 36363.0,
+  "secs": 8.0,
+  "statuses": {
+    "200": 290924
+  },
+  "validation": "route-contract-v1",
+  "steal_percent": 0.02,
+  "generator_cpu_percent": 98.73784608555914
+}

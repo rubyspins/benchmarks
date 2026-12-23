@@ -1,0 +1,27 @@
+{
+  "avg_bytes": 12974,
+  "conc": 16,
+  "errors": 0,
+  "gzip": true,
+  "invalid_reasons": {
+  },
+  "invalid_responses": 0,
+  "latency": {
+    "max_ms": 3.379,
+    "mean_ms": 0.39,
+    "n": 325100,
+    "p50_ms": 0.327,
+    "p90_ms": 0.631,
+    "p99_ms": 0.912
+  },
+  "ok": 325100,
+  "path": "/rooms/486777696/messages?before=933434569",
+  "rps": 40632.5,
+  "secs": 8.0,
+  "statuses": {
+    "200": 325100
+  },
+  "validation": "route-contract-v1",
+  "steal_percent": 0.0,
+  "generator_cpu_percent": 98.97587418339536
+}

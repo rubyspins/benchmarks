@@ -9,44 +9,58 @@ How fast is Ruby with [Road](https://github.com/rubyspins/spin-road) and [Spinof
 
 ## Results
 
-22 December 2026, just before Road 0.12, on a Vultr server with 8 vCPUs (AMD EPYC): four for the app, four for the load, 16 connections. Requests per second, the median of three rounds for each of two passes. Every response was checked.
+23 December 2026, Road 0.12.0, on a Vultr server with 8 vCPUs (AMD EPYC): four for the app, four for the load, 16 connections. Requests per second, the median of three rounds for each of two passes. Every response was checked.
 
 | App | Room | Messages | Sidebar | Search | Post | Avatar | CSS | /up |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
-| Rails | 2,072 / 1,862 | 1,779 / 1,846 | 2,050 / 2,086 | 1,939 / 1,763 | 182 / 175 | 20,626 / 20,715 | 21,526 / 21,681 | 2,770 / 2,469 |
-| Sinatra (Falcon) | 9,690 / 9,634 | 11,039 / 10,124 | 9,864 / 10,082 | 9,814 / 9,961 | 948 / 917 | 26,737 / 27,496 | 37,290 / 36,840 | 16,440 / 15,367 |
-| Rage | 9,157 / 8,828 | 12,353 / 12,985 | 13,294 / 13,131 | 13,263 / 13,698 | 1,001 / 1,067 | 66,317 / 64,178 | 75,821 / 77,964 | 25,372 / 26,084 |
-| Roda (Falcon) | 10,581 / 10,745 | 11,919 / 11,725 | 11,556 / 11,837 | 11,378 / 11,583 | 817 / 850 | 30,517 / 28,123 | 39,966 / 38,453 | 17,690 / 17,601 |
-| Roda (Puma) | 4,504 / 5,097 | 5,390 / 5,886 | 6,256 / 6,507 | 6,490 / 6,453 | 541 / 560 | 3,480 / 3,343 | 12,733 / 12,579 | 26,005 / 27,056 |
-| Ractors (Falcon) | 3,783 / 4,091 | 4,982 / 5,293 | 7,462 / 7,212 | 6,116 / 5,452 | 1,285 / 1,345 | 43,202 / 40,023 | 53,490 / 49,978 | 27,503 / 28,016 |
-| **Road, CRuby** | 31,005 / 29,875 | 34,232 / 33,353 | 38,240 / 38,322 | 28,160 / 25,571 | 2,423 / 2,037 | 65,751 / 59,854 | 98,656 / 87,546 | 94,879 / 92,428 |
-| **Road, native** | 30,938 / 28,924 | 33,797 / 31,025 | 36,789 / 36,094 | 37,045 / 32,561 | 2,801 / 2,632 | 68,457 / 61,220 | 104,766 / 97,579 | 104,276 / 97,209 |
-| Rust | 18,952 / 20,031 | 17,778 / 18,321 | 21,246 / 21,282 | 21,206 / 21,484 | 2,239 / 2,428 | 65,115 / 65,241 | 66,862 / 64,566 | 33,473 / 34,126 |
-| C | 29,392 / 26,337 | 28,707 / 29,516 | 31,656 / 31,035 | 31,322 / 29,995 | 2,058 / 1,981 | 17,065 / 17,250 | 36,425 / 39,083 | 54,899 / 53,981 |
+| Rails | 2,281 / 2,162 | 2,210 / 2,062 | 2,438 / 2,285 | 2,208 / 2,086 | 221 / 219 | 23,295 / 23,666 | 24,908 / 26,289 | 3,172 / 2,975 |
+| Sinatra (Falcon) | 11,451 / 11,242 | 12,117 / 12,085 | 11,625 / 11,465 | 11,588 / 11,873 | 1,113 / 1,104 | 34,990 / 34,035 | 44,531 / 44,556 | 19,264 / 19,762 |
+| Rage | 10,164 / 10,134 | 14,461 / 14,878 | 16,093 / 15,896 | 15,639 / 15,985 | 1,307 / 1,341 | 87,343 / 84,679 | 101,440 / 95,744 | 32,349 / 32,150 |
+| Roda (Falcon) | 12,651 / 12,542 | 13,832 / 13,936 | 13,451 / 13,765 | 13,763 / 13,557 | 1,085 / 1,060 | 35,918 / 36,363 | 46,662 / 47,175 | 21,230 / 21,150 |
+| Roda (Puma) | 4,959 / 5,587 | 5,898 / 6,220 | 6,742 / 7,044 | 7,120 / 7,080 | 626 / 659 | 3,997 / 3,928 | 13,905 / 14,065 | 29,241 / 29,941 |
+| Ractors (Falcon) | 4,413 / 4,331 | 5,898 / 5,915 | 8,374 / 9,574 | 6,569 / 6,582 | 1,646 / 1,598 | 52,897 / 54,760 | 64,715 / 64,605 | 32,751 / 34,268 |
+| **Road, CRuby** | 38,900 / 36,762 | 42,572 / 41,987 | 49,661 / 50,351 | 33,137 / 33,819 | 2,596 / 2,637 | 83,133 / 84,454 | 122,650 / 121,446 | 121,100 / 119,087 |
+| **Road, native** | 35,393 / 35,283 | 38,662 / 37,355 | 44,404 / 44,929 | 40,167 / 42,828 | 3,258 / 3,064 | 80,661 / 81,833 | 129,007 / 126,646 | 127,780 / 128,752 |
+| Rust | 22,652 / 22,285 | 21,811 / 21,061 | 24,923 / 25,308 | 24,450 / 24,458 | 2,587 / 2,631 | 77,124 / 76,533 | 82,167 / 79,843 | 42,115 / 41,959 |
+| C | 32,947 / 32,378 | 35,327 / 34,467 | 35,807 / 35,524 | 36,547 / 36,163 | 2,150 / 2,068 | 20,571 / 19,717 | 45,842 / 43,261 | 66,866 / 66,121 |
+
+Messages per second that reach everyone in a room, two rounds, each listener a separate person:
+
+| App | 100 people | 500 people |
+|---|---:|---:|
+| Rails | 133 / 132 | 393 connected / 426 connected |
+| Sinatra (Falcon) | 194 / 183 | 40 / 38 |
+| Rage | 490 / 505 | 113 / 118 |
+| Roda (Falcon) | 178 / 183 | 40 / 39 |
+| Ractors (Falcon) | 595 / 604 | 141 / 133 |
+| **Road, CRuby** | 444 / 488 | 134 / 140 |
+| **Road, native** | 667 / 625 | 150 / 140 |
+| Rust | 1,388 / 1,385 | 486 / 496 |
+| C | 18 connected / 28 connected | 59 connected / 48 connected |
 
 Memory of all processes together, in MB:
 
 | App | PSS |
 |---|---:|
-| Rails | 831 / 838 |
-| Sinatra (Falcon) | 368 / 366 |
-| Rage | 427 / 433 |
-| Roda (Falcon) | 362 / 369 |
-| Roda (Puma) | 542 / 552 |
-| Ractors (Falcon) | 328 / 348 |
-| **Road, CRuby** | 226 / 226 |
-| **Road, native** | 133 / 133 |
-| Rust | 112 / 113 |
+| Rails | 830 / 839 |
+| Sinatra (Falcon) | 385 / 387 |
+| Rage | 455 / 456 |
+| Roda (Falcon) | 424 / 420 |
+| Roda (Puma) | 561 / 558 |
+| Ractors (Falcon) | 399 / 400 |
+| **Road, CRuby** | 225 / 223 |
+| **Road, native** | 133 / 134 |
+| Rust | 113 / 113 |
 | C | 49 / 49 |
 
-`bin/report 2026-12-22-vultr-final` prints the rest: latency, reads while someone posts, pages at new addresses, and live messages.
+`bin/report 2026-12-23-vultr-0.12` prints the rest, such as latency. Live messages are in `results/2026-12-23-vultr-0.12-cable-*`.
 
 **Read them with care**
 
 - We tuned Road's port for this app. The others are as their authors wrote them, except that `campfire/build` gives four Ruby ports the newer order of search results that the harness expects.
 - The fast apps answer the first four routes from finished pages in memory. "Pages at new addresses" shows them without.
-- At live messages Road was behind every app but Roda on Puma in this run, and C did not keep 100 people connected.
-- Other customers took up to 3.7% of the CPU time in some rounds, so small differences mean nothing. We call it a win only when the ranges of both passes don't overlap.
+- C did not keep 100 people connected here, and we have not found out why. Roda on Puma keeps its own database, which could not take our test accounts.
+- We call it a win only when the ranges of both passes don't overlap. Road on CRuby and Rust tie at posting, for example.
 
 ## Campfire
 
