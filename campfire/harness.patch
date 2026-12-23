@@ -1,9 +1,9 @@
 diff --git a/bench/cable_people.rb b/bench/cable_people.rb
 new file mode 100644
-index 0000000..9349d20
+index 0000000..34fbdc8
 --- /dev/null
 +++ b/bench/cable_people.rb
-@@ -0,0 +1,45 @@
+@@ -0,0 +1,60 @@
 +# Listeners for the cable profile who are separate people: each gets an account, a membership of the
 +# room and a session, written to a file for loadgen's --sessions. Without it every socket is one session.
 +require "base64"
@@ -16,9 +16,7 @@ index 0000000..9349d20
 +
 +  def write(sql, db, cookie, secret, room, streams, count, path)
 +    name, value = cookie.split("; ").find { |pair| pair.include?("session_token=") }.split("=", 2)
-+    data, signature = CGI.unescape(value).split("--")
-+    signer = signer_for(secret, data, signature)
-+    envelope = JSON.parse(Base64.decode64(data))
++    sign = value.include?(".") ? road_cookie(secret, value) : rails_cookie(secret, value)
 +    # The sidebar stream of one person can't be another's.
 +    shared = streams.reject { |stream| Base64.decode64(stream.split("|").last.split("--").first).include?("user") }
 +    channels = [{channel: "PresenceChannel", room_id: room}, {channel: "UnreadRoomsChannel"}, {channel: "HeartbeatChannel"}] +
@@ -26,27 +24,44 @@ index 0000000..9349d20
 +    tokens = Array.new(count) { SecureRandom.alphanumeric(24) }
 +    now = "strftime('%Y-%m-%d %H:%M:%f000','now')"
 +    first = sql.call(db, "SELECT MAX(id) AS id FROM users").first.fetch("id") + 1
-+    rows = ->(&block) { tokens.each_index.map { |index| "(#{block.call(first + index, tokens[index])})" }.join(",") }
-+    sql.call(db, "BEGIN IMMEDIATE;" \
-+      "INSERT INTO users(id,name,email_address,role,status,created_at,updated_at) VALUES #{rows.call { |id, _| "#{id},'Listener #{id}','listener#{id}@example.com',0,0,#{now},#{now}" }};" \
-+      "INSERT INTO memberships(room_id,user_id,involvement,created_at,updated_at) VALUES #{rows.call { |id, _| "#{room},#{id},'mentions',#{now},#{now}" }};" \
-+      "INSERT INTO sessions(user_id,token,user_agent,ip_address,last_active_at,created_at,updated_at) VALUES #{rows.call { |id, token| "#{id},'#{token}','bench','127.0.0.1',#{now},#{now},#{now}" }};COMMIT;")
++    people = tokens.each_with_index.map { |token, index| [first + index, token] }
++    people.each_slice(50) do |some| # one command line holds only so many
++      rows = ->(&block) { some.map { |id, token| "(#{block.call(id, token)})" }.join(",") }
++      sql.call(db, "BEGIN IMMEDIATE;" \
++        "INSERT INTO users(id,name,email_address,role,status,created_at,updated_at) VALUES #{rows.call { |id, _| "#{id},'Listener #{id}','listener#{id}@example.com',0,0,#{now},#{now}" }};" \
++        "INSERT INTO memberships(room_id,user_id,involvement,created_at,updated_at) VALUES #{rows.call { |id, _| "#{room},#{id},'mentions',#{now},#{now}" }};" \
++        "INSERT INTO sessions(user_id,token,user_agent,ip_address,last_active_at,created_at,updated_at) VALUES #{rows.call { |id, token| "#{id},'#{token}','bench','127.0.0.1',#{now},#{now},#{now}" }};COMMIT;")
++    end
 +    File.write(path, tokens.map { |token|
-+      message = Base64.strict_encode64(JSON.generate(token))
-+      signed = Base64.strict_encode64(JSON.generate({"_rails" => envelope.fetch("_rails").merge("message" => message)}))
-+      ["#{name}=#{CGI.escape("#{signed}--#{signer.call(signed)}")}", *channels.map { |channel| JSON.generate(channel) }].join("\t")
++      ["#{name}=#{sign.call(token)}", *channels.map { |channel| JSON.generate(channel) }].join("\t")
 +    }.join("\n"))
 +    path
 +  end
 +
-+  # Rails' "signed cookie" key, with whichever digests made this cookie's signature.
-+  def signer_for(secret, data, signature)
-+    %w[SHA256 SHA1].product(%w[SHA1 SHA256]).each do |key_digest, digest|
++  # Each returns token => cookie value, made as the app made the one it was given.
++  def rails_cookie(secret, value)
++    data, signature = CGI.unescape(value).split("--")
++    envelope = JSON.parse(Base64.decode64(data)).fetch("_rails")
++    signer = %w[SHA256 SHA1].product(%w[SHA1 SHA256]).filter_map { |key_digest, digest|
 +      key = OpenSSL::PKCS5.pbkdf2_hmac(secret, "signed cookie", 1000, 64, key_digest)
-+      signer = ->(text) { OpenSSL::HMAC.hexdigest(digest, key, text) }
-+      return signer if signer.call(data) == signature
++      ->(text) { OpenSSL::HMAC.hexdigest(digest, key, text) }
++    }.find { |try| try.call(data) == signature } or raise "could not sign as the app does"
++    lambda do |token|
++      signed = Base64.strict_encode64(JSON.generate({"_rails" => envelope.merge("message" => Base64.strict_encode64(JSON.generate(token)))}))
++      CGI.escape("#{signed}--#{signer.call(signed)}")
 +    end
-+    raise "could not sign as the app does"
++  end
++
++  # Road's session: base64url(JSON).base64url(HMAC-SHA256).
++  def road_cookie(secret, value)
++    payload, signature = value.split(".")
++    sign = ->(text) { Base64.urlsafe_encode64(OpenSSL::HMAC.digest("SHA256", secret, text), padding: false) }
++    raise "could not sign as the app does" unless sign.call(payload) == signature
++    session = JSON.parse(Base64.urlsafe_decode64(payload))
++    lambda do |token|
++      signed = Base64.urlsafe_encode64(JSON.generate(session.merge("token" => token)), padding: false)
++      "#{signed}.#{sign.call(signed)}"
++    end
 +  end
 +end
 diff --git a/bench/compare.rb b/bench/compare.rb
