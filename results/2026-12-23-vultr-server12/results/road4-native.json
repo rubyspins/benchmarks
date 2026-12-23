@@ -1,0 +1,62 @@
+{
+ "name": "road4-native",
+ "runs": [
+  {
+   "users": 1000,
+   "hold": "45s",
+   "passed": true,
+   "k6_exit": [
+    0,
+    0
+   ],
+   "p95_ms": 0.87907735,
+   "p99_ms": 1.0685456000000009,
+   "failed": 0,
+   "requests": 7796,
+   "server_cpu_percent": 2,
+   "steal_percent": 0.0,
+   "peak_mb": 24,
+   "server_busy_peak": 4,
+   "generator_busy_peak": 1
+  },
+  {
+   "users": 65000,
+   "hold": "60s",
+   "passed": true,
+   "k6_exit": [
+    0,
+    0
+   ],
+   "p95_ms": 2.7181080000000013,
+   "p99_ms": 7.294121200000016,
+   "failed": 0,
+   "requests": 709025,
+   "server_cpu_percent": 40,
+   "steal_percent": 0.0,
+   "peak_mb": 396,
+   "server_busy_peak": 66,
+   "generator_busy_peak": 25
+  },
+  {
+   "users": 65000,
+   "hold": "5m",
+   "passed": true,
+   "k6_exit": [
+    0,
+    0
+   ],
+   "p95_ms": 2.712742000000002,
+   "p99_ms": 7.4133810399999645,
+   "failed": 0,
+   "requests": 2427012,
+   "server_cpu_percent": 46,
+   "steal_percent": 0.0,
+   "peak_mb": 444,
+   "server_busy_peak": 62,
+   "generator_busy_peak": 28
+  }
+ ],
+ "checks": "passed=42 failed=0",
+ "score": 65000,
+ "at_generator_limit": true
+}

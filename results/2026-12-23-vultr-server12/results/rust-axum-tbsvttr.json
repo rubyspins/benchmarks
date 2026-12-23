@@ -1,0 +1,80 @@
+{
+ "name": "rust-axum-tbsvttr",
+ "runs": [
+  {
+   "users": 1000,
+   "hold": "45s",
+   "passed": true,
+   "k6_exit": [
+    0,
+    0
+   ],
+   "p95_ms": 0.8356491500000001,
+   "p99_ms": 0.9718770699999999,
+   "failed": 0,
+   "requests": 7718,
+   "server_cpu_percent": 2,
+   "steal_percent": 0.0,
+   "peak_mb": 36,
+   "server_busy_peak": 3,
+   "generator_busy_peak": 1
+  },
+  {
+   "users": 50000,
+   "hold": "60s",
+   "passed": true,
+   "k6_exit": [
+    0,
+    0
+   ],
+   "p95_ms": 1.0851150499999982,
+   "p99_ms": 4.221269500000024,
+   "failed": 0,
+   "requests": 544606,
+   "server_cpu_percent": 32,
+   "steal_percent": 0.0,
+   "peak_mb": 1045,
+   "server_busy_peak": 57,
+   "generator_busy_peak": 21
+  },
+  {
+   "users": 65000,
+   "hold": "60s",
+   "passed": true,
+   "k6_exit": [
+    0,
+    0
+   ],
+   "p95_ms": 2.0208717999999997,
+   "p99_ms": 7.472347979999985,
+   "failed": 0,
+   "requests": 708572,
+   "server_cpu_percent": 45,
+   "steal_percent": 0.0,
+   "peak_mb": 1257,
+   "server_busy_peak": 75,
+   "generator_busy_peak": 29
+  },
+  {
+   "users": 65000,
+   "hold": "5m",
+   "passed": true,
+   "k6_exit": [
+    0,
+    0
+   ],
+   "p95_ms": 2.065224,
+   "p99_ms": 7.660316599999915,
+   "failed": 0,
+   "requests": 2429072,
+   "server_cpu_percent": 55,
+   "steal_percent": 0.0,
+   "peak_mb": 1264,
+   "server_busy_peak": 74,
+   "generator_busy_peak": 30
+  }
+ ],
+ "checks": "passed=42 failed=0",
+ "score": 65000,
+ "at_generator_limit": true
+}

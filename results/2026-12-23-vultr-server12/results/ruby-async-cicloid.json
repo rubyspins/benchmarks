@@ -1,0 +1,80 @@
+{
+ "name": "ruby-async-cicloid",
+ "runs": [
+  {
+   "users": 1000,
+   "hold": "45s",
+   "passed": true,
+   "k6_exit": [
+    0,
+    0
+   ],
+   "p95_ms": 0.9767860999999999,
+   "p99_ms": 1.4379525799999993,
+   "failed": 0,
+   "requests": 7664,
+   "server_cpu_percent": 2,
+   "steal_percent": 0.0,
+   "peak_mb": 114,
+   "server_busy_peak": 4,
+   "generator_busy_peak": 1
+  },
+  {
+   "users": 50000,
+   "hold": "60s",
+   "passed": true,
+   "k6_exit": [
+    0,
+    0
+   ],
+   "p95_ms": 1.1171165999999997,
+   "p99_ms": 6.337753199999979,
+   "failed": 0,
+   "requests": 544644,
+   "server_cpu_percent": 33,
+   "steal_percent": 0.0,
+   "peak_mb": 273,
+   "server_busy_peak": 57,
+   "generator_busy_peak": 20
+  },
+  {
+   "users": 65000,
+   "hold": "60s",
+   "passed": true,
+   "k6_exit": [
+    0,
+    0
+   ],
+   "p95_ms": 1.964942899999999,
+   "p99_ms": 10.58590404000001,
+   "failed": 0,
+   "requests": 708319,
+   "server_cpu_percent": 42,
+   "steal_percent": 0.0,
+   "peak_mb": 392,
+   "server_busy_peak": 65,
+   "generator_busy_peak": 25
+  },
+  {
+   "users": 65000,
+   "hold": "5m",
+   "passed": true,
+   "k6_exit": [
+    0,
+    0
+   ],
+   "p95_ms": 1.8215884000000038,
+   "p99_ms": 11.322894999999999,
+   "failed": 0,
+   "requests": 2427921,
+   "server_cpu_percent": 48,
+   "steal_percent": 0.0,
+   "peak_mb": 442,
+   "server_busy_peak": 64,
+   "generator_busy_peak": 25
+  }
+ ],
+ "checks": "passed=42 failed=0",
+ "score": 65000,
+ "at_generator_limit": true
+}

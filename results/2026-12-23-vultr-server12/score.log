@@ -1,0 +1,43 @@
+== road-cruby
+passed=42 failed=0
+22:04:00 {'users': 1000, 'hold': '45s', 'passed': True, 'k6_exit': 0, 'p95_ms': 1.2512699999999999, 'p99_ms': 1.7455389600000002, 'failed': 0, 'requests': 7717, 'server_cpu_percent': 4, 'steal_percent': 0.0, 'peak_mb': 161}
+22:06:31 {'users': 8000, 'hold': '60s', 'passed': True, 'k6_exit': 0, 'p95_ms': 1.2053414999999985, 'p99_ms': 7.330666230000017, 'failed': 0, 'requests': 87254, 'server_cpu_percent': 19, 'steal_percent': 0.0, 'peak_mb': 278}
+22:09:02 {'users': 16000, 'hold': '60s', 'passed': True, 'k6_exit': 0, 'p95_ms': 7.159245499999999, 'p99_ms': 37.57390610000013, 'failed': 0, 'requests': 174528, 'server_cpu_percent': 33, 'steal_percent': 0.0, 'peak_mb': 366}
+22:11:35 {'users': 32000, 'hold': '60s', 'passed': True, 'k6_exit': 0, 'p95_ms': 74.87266009999998, 'p99_ms': 103.33940254, 'failed': 0, 'requests': 347895, 'server_cpu_percent': 62, 'steal_percent': 0.0, 'peak_mb': 503}
+22:14:13 {'users': 60000, 'hold': '60s', 'passed': False, 'k6_exit': 99, 'p95_ms': 9343.156740800001, 'p99_ms': 9717.8903934, 'failed': 0, 'requests': 405543, 'server_cpu_percent': 81, 'steal_percent': 0.0, 'peak_mb': 734}
+22:16:48 {'users': 46000, 'hold': '60s', 'passed': False, 'k6_exit': 99, 'p95_ms': 3928.467614, 'p99_ms': 4305.861854999999, 'failed': 0, 'requests': 405346, 'server_cpu_percent': 78, 'steal_percent': 0.0, 'peak_mb': 765}
+22:19:21 {'users': 39000, 'hold': '60s', 'passed': False, 'k6_exit': 99, 'p95_ms': 1192.258816, 'p99_ms': 1479.724172, 'failed': 0, 'requests': 407576, 'server_cpu_percent': 73, 'steal_percent': 0.0, 'peak_mb': 765}
+22:21:56 {'users': 35500, 'hold': '60s', 'passed': True, 'k6_exit': 0, 'p95_ms': 276.7366594, 'p99_ms': 321.37708620000006, 'failed': 0, 'requests': 383525, 'server_cpu_percent': 69, 'steal_percent': 0.0, 'peak_mb': 765}
+22:24:30 {'users': 37200, 'hold': '60s', 'passed': False, 'k6_exit': 99, 'p95_ms': 865.52904625, 'p99_ms': 1033.1059233, 'failed': 0, 'requests': 396836, 'server_cpu_percent': 72, 'steal_percent': 0.0, 'peak_mb': 765}
+22:31:23 {'users': 35500, 'hold': '5m', 'passed': False, 'k6_exit': 99, 'p95_ms': 8609.993431349998, 'p99_ms': 10874.250250550002, 'failed': 0, 'requests': 1195098, 'server_cpu_percent': 78, 'steal_percent': 0.0, 'peak_mb': 765}
+22:38:17 {'users': 34317, 'hold': '5m', 'passed': True, 'k6_exit': 0, 'p95_ms': 246.1202879, 'p99_ms': 317.26400738, 'failed': 0, 'requests': 1273455, 'server_cpu_percent': 81, 'steal_percent': 0.0, 'peak_mb': 765}
+road-cruby 34317 
+== road-native
+passed=42 failed=0
+22:40:04 {'users': 1000, 'hold': '45s', 'passed': True, 'k6_exit': 0, 'p95_ms': 0.9175420000000001, 'p99_ms': 1.0388199999999999, 'failed': 0, 'requests': 7731, 'server_cpu_percent': 2, 'steal_percent': 0.0, 'peak_mb': 25}
+22:42:34 {'users': 15000, 'hold': '60s', 'passed': True, 'k6_exit': 0, 'p95_ms': 0.7260992500000001, 'p99_ms': 1.7421301499999957, 'failed': 0, 'requests': 163486, 'server_cpu_percent': 14, 'steal_percent': 0.0, 'peak_mb': 108}
+22:45:08 {'users': 30000, 'hold': '60s', 'passed': True, 'k6_exit': 0, 'p95_ms': 0.9930278499999997, 'p99_ms': 3.637964200000009, 'failed': 0, 'requests': 326668, 'server_cpu_percent': 24, 'steal_percent': 0.0, 'peak_mb': 187}
+22:47:46 {'users': 60000, 'hold': '60s', 'passed': False, 'k6_exit': 99, 'p95_ms': 1522.2207231999973, 'p99_ms': 2932.0468914799994, 'failed': 0, 'requests': 525333, 'server_cpu_percent': 35, 'steal_percent': 0.0, 'peak_mb': 380}
+22:50:21 {'users': 45000, 'hold': '60s', 'passed': True, 'k6_exit': 0, 'p95_ms': 237.36131399999988, 'p99_ms': 800.64983288, 'failed': 0, 'requests': 484533, 'server_cpu_percent': 33, 'steal_percent': 0.0, 'peak_mb': 380}
+22:52:57 {'users': 52500, 'hold': '60s', 'passed': False, 'k6_exit': 99, 'p95_ms': 763.2473394999987, 'p99_ms': 2129.1543308299956, 'failed': 0, 'requests': 544754, 'server_cpu_percent': 36, 'steal_percent': 0.0, 'peak_mb': 380}
+22:55:32 {'users': 48800, 'hold': '60s', 'passed': False, 'k6_exit': 99, 'p95_ms': 628.7111559999998, 'p99_ms': 2002.1545851999995, 'failed': 0, 'requests': 517858, 'server_cpu_percent': 36, 'steal_percent': 0.0, 'peak_mb': 380}
+22:58:07 {'users': 46900, 'hold': '60s', 'passed': False, 'k6_exit': 99, 'p95_ms': 617.8207418499982, 'p99_ms': 1519.9801030300023, 'failed': 0, 'requests': 495868, 'server_cpu_percent': 33, 'steal_percent': 0.0, 'peak_mb': 380}
+23:05:03 {'users': 45000, 'hold': '5m', 'passed': True, 'k6_exit': 0, 'p95_ms': 2.1422654499999925, 'p99_ms': 5.92855349, 'failed': 0, 'requests': 1681030, 'server_cpu_percent': 38, 'steal_percent': 0.0, 'peak_mb': 380}
+road-native 45000 
+== ruby-rails-tbsvttr
+== road2-cruby
+passed=42 failed=0
+== road2-cruby
+passed=42 failed=0
+23:07:53 {'users': 1000, 'hold': '45s', 'passed': True, 'k6_exit': 0, 'p95_ms': 0.967461, 'p99_ms': 1.2230762000000013, 'failed': 0, 'requests': 7721, 'server_cpu_percent': 2, 'steal_percent': 0.0, 'peak_mb': 59, 'server_busy_peak': 4, 'generator_busy_peak': 1}
+23:10:32 {'users': 30000, 'hold': '60s', 'passed': True, 'k6_exit': 0, 'p95_ms': 2.0757725, 'p99_ms': 10.6004562000001, 'failed': 0, 'requests': 326642, 'server_cpu_percent': 25, 'steal_percent': 0.0, 'peak_mb': 241, 'server_busy_peak': 41, 'generator_busy_peak': 25}
+23:13:11 {'users': 60000, 'hold': '60s', 'passed': False, 'k6_exit': 99, 'p95_ms': 1434.6887662499998, 'p99_ms': 2243.927731499999, 'failed': 0, 'requests': 473816, 'server_cpu_percent': 37, 'steal_percent': 0.0, 'peak_mb': 371, 'server_busy_peak': 66, 'generator_busy_peak': 100}
+23:15:50 {'users': 45000, 'hold': '60s', 'passed': True, 'k6_exit': 0, 'p95_ms': 8.309733399999992, 'p99_ms': 26.43199680000007, 'failed': 0, 'requests': 490149, 'server_cpu_percent': 36, 'steal_percent': 0.0, 'peak_mb': 371, 'server_busy_peak': 55, 'generator_busy_peak': 71}
+23:18:28 {'users': 52500, 'hold': '60s', 'passed': False, 'k6_exit': 99, 'p95_ms': 733.7555759999931, 'p99_ms': 1494.4268151000028, 'failed': 0, 'requests': 529598, 'server_cpu_percent': 38, 'steal_percent': 0.0, 'peak_mb': 381, 'server_busy_peak': 62, 'generator_busy_peak': 100}
+23:21:07 {'users': 48800, 'hold': '60s', 'passed': False, 'k6_exit': 99, 'p95_ms': 324.4502073999998, 'p99_ms': 1439.8771960400004, 'failed': 0, 'requests': 524019, 'server_cpu_percent': 37, 'steal_percent': 0.0, 'peak_mb': 381, 'server_busy_peak': 57, 'generator_busy_peak': 91}
+23:23:46 {'users': 46900, 'hold': '60s', 'passed': True, 'k6_exit': 0, 'p95_ms': 315.17818599999976, 'p99_ms': 546.6941959199999, 'failed': 0, 'requests': 503029, 'server_cpu_percent': 37, 'steal_percent': 0.0, 'peak_mb': 381, 'server_busy_peak': 58, 'generator_busy_peak': 76}
+23:30:45 {'users': 46900, 'hold': '5m', 'passed': True, 'k6_exit': 0, 'p95_ms': 11.5739445, 'p99_ms': 423.47310409999966, 'failed': 0, 'requests': 1743686, 'server_cpu_percent': 43, 'steal_percent': 0.0, 'peak_mb': 402, 'server_busy_peak': 58, 'generator_busy_peak': 96}
+road2-cruby 46900 
+== road2-native
+passed=42 failed=0
+23:32:36 {'users': 1000, 'hold': '45s', 'passed': True, 'k6_exit': 0, 'p95_ms': 0.8971098000000001, 'p99_ms': 1.03732112, 'failed': 0, 'requests': 7717, 'server_cpu_percent': 2, 'steal_percent': 0.0, 'peak_mb': 26, 'server_busy_peak': 3, 'generator_busy_peak': 2}

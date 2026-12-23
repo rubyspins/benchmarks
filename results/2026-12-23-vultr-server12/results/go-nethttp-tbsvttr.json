@@ -1,0 +1,116 @@
+{
+ "name": "go-nethttp-tbsvttr",
+ "runs": [
+  {
+   "users": 1000,
+   "hold": "45s",
+   "passed": true,
+   "k6_exit": [
+    0,
+    0
+   ],
+   "p95_ms": 0.9611438,
+   "p99_ms": 1.1183642,
+   "failed": 0,
+   "requests": 7720,
+   "server_cpu_percent": 2,
+   "steal_percent": 0.0,
+   "peak_mb": 55,
+   "server_busy_peak": 5,
+   "generator_busy_peak": 1
+  },
+  {
+   "users": 30000,
+   "hold": "60s",
+   "passed": true,
+   "k6_exit": [
+    0,
+    0
+   ],
+   "p95_ms": 2.0268094499999942,
+   "p99_ms": 7.048068210000004,
+   "failed": 0,
+   "requests": 326804,
+   "server_cpu_percent": 38,
+   "steal_percent": 0.0,
+   "peak_mb": 586,
+   "server_busy_peak": 62,
+   "generator_busy_peak": 15
+  },
+  {
+   "users": 60000,
+   "hold": "60s",
+   "passed": true,
+   "k6_exit": [
+    0,
+    0
+   ],
+   "p95_ms": 130.97278909999997,
+   "p99_ms": 222.09002239999998,
+   "failed": 0,
+   "requests": 651950,
+   "server_cpu_percent": 66,
+   "steal_percent": 0.0,
+   "peak_mb": 607,
+   "server_busy_peak": 96,
+   "generator_busy_peak": 28
+  },
+  {
+   "users": 65000,
+   "hold": "60s",
+   "passed": false,
+   "k6_exit": [
+    99,
+    99
+   ],
+   "p95_ms": 660.58926,
+   "p99_ms": 1056.7578155,
+   "failed": 0,
+   "requests": 697295,
+   "server_cpu_percent": 70,
+   "steal_percent": 0.0,
+   "peak_mb": 688,
+   "server_busy_peak": 100,
+   "generator_busy_peak": 32
+  },
+  {
+   "users": 62500,
+   "hold": "60s",
+   "passed": true,
+   "k6_exit": [
+    0,
+    0
+   ],
+   "p95_ms": 176.96501609999999,
+   "p99_ms": 250.11905193000018,
+   "failed": 0,
+   "requests": 678992,
+   "server_cpu_percent": 68,
+   "steal_percent": 0.0,
+   "peak_mb": 688,
+   "server_busy_peak": 98,
+   "generator_busy_peak": 30
+  },
+  {
+   "users": 62500,
+   "hold": "5m",
+   "passed": true,
+   "k6_exit": [
+    0,
+    0
+   ],
+   "p95_ms": 215.6329,
+   "p99_ms": 458.80182060000095,
+   "failed": 0,
+   "requests": 2322966,
+   "server_cpu_percent": 82,
+   "steal_percent": 0.0,
+   "peak_mb": 688,
+   "server_busy_peak": 99,
+   "generator_busy_peak": 31
+  }
+ ],
+ "checks": "passed=42 failed=0",
+ "score": 62500,
+ "at_generator_limit": false
+}

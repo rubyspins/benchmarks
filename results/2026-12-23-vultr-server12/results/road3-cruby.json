@@ -1,0 +1,62 @@
+{
+ "name": "road3-cruby",
+ "runs": [
+  {
+   "users": 1000,
+   "hold": "45s",
+   "passed": true,
+   "k6_exit": [
+    0,
+    0
+   ],
+   "p95_ms": 0.9819519999999999,
+   "p99_ms": 1.5377732000000024,
+   "failed": 0,
+   "requests": 7769,
+   "server_cpu_percent": 2,
+   "steal_percent": 0.0,
+   "peak_mb": 54,
+   "server_busy_peak": 5,
+   "generator_busy_peak": 1
+  },
+  {
+   "users": 65000,
+   "hold": "60s",
+   "passed": true,
+   "k6_exit": [
+    0,
+    0
+   ],
+   "p95_ms": 24.38327299999998,
+   "p99_ms": 42.74925689999974,
+   "failed": 0,
+   "requests": 707915,
+   "server_cpu_percent": 52,
+   "steal_percent": 0.0,
+   "peak_mb": 386,
+   "server_busy_peak": 83,
+   "generator_busy_peak": 25
+  },
+  {
+   "users": 65000,
+   "hold": "5m",
+   "passed": true,
+   "k6_exit": [
+    0,
+    0
+   ],
+   "p95_ms": 24.169008800000007,
+   "p99_ms": 46.36086024,
+   "failed": 0,
+   "requests": 2427558,
+   "server_cpu_percent": 61,
+   "steal_percent": 0.0,
+   "peak_mb": 412,
+   "server_busy_peak": 78,
+   "generator_busy_peak": 28
+  }
+ ],
+ "checks": "passed=42 failed=0",
+ "score": 65000,
+ "at_generator_limit": true
+}

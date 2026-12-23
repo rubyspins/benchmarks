@@ -1,0 +1,152 @@
+{
+ "name": "ruby-iodine-tbsvttr",
+ "runs": [
+  {
+   "users": 1000,
+   "hold": "45s",
+   "passed": true,
+   "k6_exit": [
+    0,
+    0
+   ],
+   "p95_ms": 1.73551885,
+   "p99_ms": 2.048242,
+   "failed": 0,
+   "requests": 7723,
+   "server_cpu_percent": 3,
+   "steal_percent": 0.0,
+   "peak_mb": 92,
+   "server_busy_peak": 5,
+   "generator_busy_peak": 4
+  },
+  {
+   "users": 30000,
+   "hold": "60s",
+   "passed": true,
+   "k6_exit": [
+    0,
+    0
+   ],
+   "p95_ms": 22.388938199999995,
+   "p99_ms": 27.40106047999999,
+   "failed": 0,
+   "requests": 326598,
+   "server_cpu_percent": 44,
+   "steal_percent": 0.0,
+   "peak_mb": 1093,
+   "server_busy_peak": 61,
+   "generator_busy_peak": 13
+  },
+  {
+   "users": 60000,
+   "hold": "60s",
+   "passed": false,
+   "k6_exit": [
+    99,
+    99
+   ],
+   "p95_ms": 2327.1128829499994,
+   "p99_ms": 8400.543986400002,
+   "failed": 0.002819420551049944,
+   "requests": 590389,
+   "server_cpu_percent": 75,
+   "steal_percent": 0.0,
+   "peak_mb": 1141,
+   "server_busy_peak": 100,
+   "generator_busy_peak": 24
+  },
+  {
+   "users": 45000,
+   "hold": "60s",
+   "passed": true,
+   "k6_exit": [
+    0,
+    0
+   ],
+   "p95_ms": 45.240587,
+   "p99_ms": 95.43588157999999,
+   "failed": 0,
+   "requests": 489579,
+   "server_cpu_percent": 66,
+   "steal_percent": 0.0,
+   "peak_mb": 1179,
+   "server_busy_peak": 93,
+   "generator_busy_peak": 20
+  },
+  {
+   "users": 52500,
+   "hold": "60s",
+   "passed": false,
+   "k6_exit": [
+    99,
+    99
+   ],
+   "p95_ms": 1186.20115425,
+   "p99_ms": 1555.4269221999996,
+   "failed": 0,
+   "requests": 560160,
+   "server_cpu_percent": 72,
+   "steal_percent": 0.0,
+   "peak_mb": 1179,
+   "server_busy_peak": 100,
+   "generator_busy_peak": 24
+  },
+  {
+   "users": 48800,
+   "hold": "60s",
+   "passed": true,
+   "k6_exit": [
+    0,
+    0
+   ],
+   "p95_ms": 108.39034359999947,
+   "p99_ms": 603.3672555999997,
+   "failed": 0,
+   "requests": 529991,
+   "server_cpu_percent": 70,
+   "steal_percent": 0.0,
+   "peak_mb": 1179,
+   "server_busy_peak": 99,
+   "generator_busy_peak": 21
+  },
+  {
+   "users": 50600,
+   "hold": "60s",
+   "passed": true,
+   "k6_exit": [
+    0,
+    0
+   ],
+   "p95_ms": 167.5055061999999,
+   "p99_ms": 332.1485432399996,
+   "failed": 0,
+   "requests": 549708,
+   "server_cpu_percent": 72,
+   "steal_percent": 0.0,
+   "peak_mb": 1179,
+   "server_busy_peak": 99,
+   "generator_busy_peak": 24
+  },
+  {
+   "users": 50600,
+   "hold": "5m",
+   "passed": true,
+   "k6_exit": [
+    0,
+    0
+   ],
+   "p95_ms": 152.234126,
+   "p99_ms": 451.569129199999,
+   "failed": 0,
+   "requests": 1882714,
+   "server_cpu_percent": 85,
+   "steal_percent": 0.0,
+   "peak_mb": 1179,
+   "server_busy_peak": 100,
+   "generator_busy_peak": 24
+  }
+ ],
+ "checks": "passed=42 failed=0",
+ "score": 50600,
+ "at_generator_limit": false
+}
