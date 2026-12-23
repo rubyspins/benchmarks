@@ -1,0 +1,34 @@
+#!/usr/bin/env ruby
+# The rows of rubyspins.org's benchmark section (src/data/benchmarks.civet): bin/site LABEL.
+# Medians over every round of both passes, so no number is typed by hand.
+require "json"
+
+label = ARGV.fetch(0) { abort "usage: bin/site LABEL" }
+ROOT = File.expand_path("../results", __dir__)
+APPS = {
+  "road" => ["Spin Road", "ruby", "native"], "road-cruby" => ["Spin Road", "ruby", "cruby"], "rust" => ["Rust", "rust"], "c" => ["C", "c"],
+  "rage" => ["Rage", "ruby"], "ractor" => ["Ractors", "ruby"], "roda" => ["Roda on Falcon", "ruby"], "roda-puma" => ["Roda on Puma", "ruby"],
+  "sinatra" => ["Sinatra", "ruby"], "rails" => ["Rails", "ruby"]
+}
+rows = ->(glob) { Dir["#{ROOT}/#{glob}/*-[0-9]*.json"].reject { |file| file.include?("/raw/") }.map { |file| JSON.parse(File.read(file)) } }
+median = lambda do |values|
+  sorted = values.compact.sort
+  next if sorted.empty?
+  half = sorted.size / 2
+  sorted.size.odd? ? sorted[half] : (sorted[half - 1] + sorted[half]) / 2.0
+end
+
+http = rows.call("#{label}/campfire/http-*")
+cable = rows.call("#{label}*/campfire/cable")
+APPS.each do |app, (name, language, runtime)|
+  mine = http.select { |row| row["app"] == app }
+  rate = ->(route) { median.call(mine.map { |row| row["http"].find { |sample| sample["route"] == route }&.fetch("rps") })&.round }
+  # Only where everyone connected and every message arrived.
+  live = cable.select { |row| row["app"] == app }.map do |row|
+    run = row["cable"].find { |sample| sample["clients"] == 100 }
+    run&.dig("throughput", "delivered_msgs_per_sec") unless run.nil? || run["complete"] == false
+  end
+  fields = {name: name.inspect, language: language.inspect, runtime: runtime&.inspect, kind: (name == "Spin Road" ? "road" : "other").inspect,
+    room: rate.call("room_show"), post: rate.call("post_message"), live: median.call(live)&.round, memory: median.call(mine.map { |row| row["memory_mb"] })&.round}
+  puts "    { #{fields.reject { |key, value| value.nil? && key == :runtime }.map { |key, value| "#{key}: #{value.nil? ? "null" : value}" }.join(", ")} }"
+end
