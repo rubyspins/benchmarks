@@ -1,15 +1,16 @@
 GIT
   remote: https://github.com/rubyspins/spin-road.git
-  revision: 25f6079e81b0ea1651ae4c04b4eefe8fa11b1ffe
-  ref: 25f6079e81b0ea1651ae4c04b4eefe8fa11b1ffe
+  revision: bd2c9a7fcf28ac564e515676602f41e83de7923d
+  branch: feat/request-helpers
   specs:
-    spin-road (0.11.0)
+    spin-road (0.12.0)
 
 GIT
   remote: https://github.com/rubyspins/spinoff.git
-  revision: dca08b696f92baba2c46e94d6589971b1d03e2a9
+  revision: 287f8afeb394f3f51240278c4ccab582dc0035dc
+  branch: feat/json-queries
   specs:
-    spin-off (0.11.0)
+    spin-off (0.12.0)
       sqlite3 (>= 2.0)
 
 GEM
@@ -17,9 +18,6 @@ GEM
   specs:
     mini_portile2 (2.8.9)
     nio4r (2.7.5)
-    puma (8.2.0)
-      nio4r (~> 2.0)
-    rack (3.2.9)
     sqlite3 (2.10.2)
       mini_portile2 (~> 2.8.0)
     sqlite3 (2.10.2-aarch64-linux-gnu)
@@ -48,18 +46,15 @@ PLATFORMS
   x86_64-linux-musl
 
 DEPENDENCIES
-  puma
-  rack (~> 3.2)
+  nio4r
   spin-off!
   spin-road!
 
 CHECKSUMS
   mini_portile2 (2.8.9) sha256=0cd7c7f824e010c072e33f68bc02d85a00aeb6fce05bb4819c03dfd3c140c289
   nio4r (2.7.5) sha256=6c90168e48fb5f8e768419c93abb94ba2b892a1d0602cb06eef16d8b7df1dca1
-  puma (8.2.0) sha256=236da0618bbdfeca3e386cbe62ec186f712ec6f1227a8569a531392dcd9f8fde
-  rack (3.2.9) sha256=8235c1d08f0c461bedcff4413bbeba888173e5b09e1332ae951c98f0ee460dcc
-  spin-off (0.11.0)
-  spin-road (0.11.0)
+  spin-off (0.12.0)
+  spin-road (0.12.0)
   sqlite3 (2.10.2) sha256=f1ea68cd3287f8a49f39a088ac9e4bd0ef4e7f394c3d4a60dd4c7e44b0566964
   sqlite3 (2.10.2-aarch64-linux-gnu) sha256=e9aea2c2b3476fc875dd8a89313a9a2862818519c0186bfb5b56d6f57bb08d98
   sqlite3 (2.10.2-aarch64-linux-musl) sha256=4986fc40cdf21342362b72a941df28e95cfe0e644f3ad2532d948b157c39dbee

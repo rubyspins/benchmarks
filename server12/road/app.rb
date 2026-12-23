@@ -2,54 +2,27 @@
 
 require "road"
 require "road/jwt"
-require "road/sqlite"
+require "spinoff"
+require "spinoff/sql"
 
 # The $12 server challenge's feed API (challenge/SPEC.md). Every request reads SQLite.
 class Feed < Road
   STARTED = Time.now.to_i
   SECRET = ENV.fetch("JWT_SECRET")
-  # A post's JSON. SQLite writes the answers whole, so Ruby builds no object for a row.
-  POST = "'{\"id\":' || p.id || ',\"body\":' || json_quote(p.body) || ',\"created_at\":\"' || p.created_at || " \
-         "'\",\"author\":' || json_quote(u.username) || ',\"like_count\":' || " \
-         "(SELECT count(*) FROM likes WHERE post_id = p.id) || '}'"
-  FROM = "FROM posts p JOIN users u ON u.id = p.user_id"
 
-  # One connection for each process, with its statements prepared once.
-  class Store
-    attr_reader :ping, :feed, :post, :create, :like, :exists
+  LIKES = SQL.from(:likes).where(post_id: SQL.qualify(:posts, :id)).select(SQL.function(:count))
+  POSTS = SQL.from(:posts).join(:users, id: :user_id)
+             .select({posts: %i[id body created_at], users: {username: :author}}, LIKES.as(:like_count))
 
-    def initialize
-      db = Road::SQLite.new(ENV.fetch("SQLITE_PATH"))
-      db.exec("PRAGMA synchronous=NORMAL")
-      db.exec("PRAGMA busy_timeout=5000")
-      db.exec("PRAGMA mmap_size=1073741824")
-      db.exec("PRAGMA cache_size=-65536")
-      db.exec("PRAGMA temp_store=MEMORY")
-      # Only this process uses the file, so it can keep the lock and the WAL index to itself.
-      db.exec("PRAGMA locking_mode=EXCLUSIVE") if ENV["FEED_EXCLUSIVE"]
-      @ping = db.prepare("SELECT 1")
-      @feed = db.prepare("SELECT '{\"posts\":[' || group_concat(item, ',') || ']}' FROM " \
-                         "(SELECT json_object('id', p.id, 'body', p.body, 'created_at', p.created_at, 'author', u.username, " \
-                         "'like_count', (SELECT count(*) FROM likes WHERE post_id = p.id)) AS item " \
-                         "#{FROM} ORDER BY p.created_at DESC, p.id DESC LIMIT 20)")
-      # +?: with a plain ? SQLite plans this join again for every id.
-      @post = db.prepare("SELECT '{\"post\":' || #{POST} || '}' #{FROM} WHERE p.id = +?")
-      @create = db.prepare("INSERT INTO posts (user_id, body) VALUES (?, ?) RETURNING json_object('post', json_object(" \
-                           "'id', id, 'body', body, 'created_at', created_at, 'author', ?, 'like_count', 0))")
-      @like = db.prepare("INSERT INTO likes (user_id, post_id) VALUES (?, ?) ON CONFLICT DO NOTHING RETURNING post_id")
-      @exists = db.prepare("SELECT 1 FROM posts WHERE id = ?")
-      @db = db
-    end
-  end
+  # The database writes the JSON, so Ruby builds no object for a row.
+  FEED = POSTS.order(SQL.desc(SQL.qualify(:posts, :created_at)), SQL.desc(SQL.qualify(:posts, :id))).limit(20).json_query("posts")
+  POST = POSTS.where(posts: {id: SQL::ARG}).json_query("post")
+  EXISTS = SQL.from(:posts).where(id: SQL::ARG).query
 
-  def self.store = @store ||= Store.new
-
-  # The first column of the only row, or nil. Runs to the end, so a write has committed.
-  def self.value(statement)
-    found = statement.step ? statement.text(0) : nil
-    statement.step if found
-    statement.reset
-    found
+  def self.db
+    @db ||= Spinoff.sqlite(ENV.fetch("SQLITE_PATH"), synchronous: "normal", busy_timeout: 5000,
+      cache_size: -65_536, mmap_size: 1_073_741_824, temp_store: "memory",
+      locking_mode: ENV["FEED_EXCLUSIVE"] ? "exclusive" : "normal") # only this process uses the file
   end
 
   def self.post_id(text)
@@ -58,26 +31,21 @@ class Feed < Road
   end
 
   # [user id, username] of a verified token.
-  def self.claims
-    authorization = header("authorization").to_s
-    halt 401, {error: "missing bearer token"} unless authorization.start_with?("Bearer ")
+  def self.current_user
+    token = bearer_token || halt(401, {error: "missing bearer token"})
     begin
-      token = Road::JWT.decode(authorization.byteslice(7, authorization.bytesize), SECRET)
+      claims = Road::JWT.decode(token, SECRET)
     rescue Road::JWT::Error
       halt 401, {error: "invalid or expired token"}
     end
-    id = token["sub"].to_s
-    name = token["username"]
+    id = claims["sub"].to_s
+    name = claims["username"]
     halt 401, {error: "invalid token payload"} unless id.match?(/\A[1-9][0-9]*\z/) && name.is_a?(String)
-    [id, name.to_s]
+    [id.to_i, name]
   end
 
   def self.new_body
-    begin
-      data = JSON.parse(body.dup.force_encoding(Encoding::UTF_8))
-    rescue JSON::ParserError
-      halt 400, {error: "malformed JSON body"}
-    end
+    data = json_body { halt 400, {error: "malformed JSON body"} }
     text = data.is_a?(Hash) ? data["body"] : nil
     text = text.is_a?(String) ? text.strip : ""
     halt 400, {error: "body is required"} if text.empty?
@@ -86,46 +54,33 @@ class Feed < Road
   end
 
   get "/health" do
-    value(store.ping)
-    json({"status" => "ok", "db" => "ok", "uptime_s" => Time.now.to_i - STARTED})
+    db.single_value("SELECT 1", [])
+    {status: "ok", db: "ok", uptime_s: Time.now.to_i - STARTED}
   end
 
   get "/feed" do
-    json value(store.feed).to_s
+    json FEED.all(db)
   end
 
   get "/posts/:id" do |id|
-    statement = store.post
-    statement.bind_int(1, post_id(id))
-    post = value(statement)
-    halt 404, {error: "post not found"} if post.nil?
-    json post.to_s
+    json(POST.first(db, post_id(id)) || halt(404, {error: "post not found"}))
   end
 
   post "/posts" do
-    user = claims
+    user_id, author = current_user
     text = new_body
-    statement = store.create
-    statement.bind_int(1, user[0].to_i)
-    statement.bind_text(2, text)
-    statement.bind_text(3, user[1])
-    created = value(statement)
+    created = db[:posts].returning(:id, :created_at).insert(user_id: user_id, body: text).first
     status 201
-    json created.to_s
+    {post: {id: created["id"], body: text, created_at: created["created_at"], author: author, like_count: 0}}
   end
 
   post "/posts/:id/like" do |id|
-    user = claims
+    user_id, = current_user
     post = post_id(id)
-    exists = store.exists
-    exists.bind_int(1, post)
-    halt 404, {error: "post not found"} if value(exists).nil?
-    like = store.like
-    like.bind_int(1, user[0].to_i)
-    like.bind_int(2, post)
-    liked = !value(like).nil?
+    halt 404, {error: "post not found"} unless EXISTS.any?(db, post)
+    liked = !db[:likes].insert_conflict.insert(user_id: user_id, post_id: post).nil?
     status 201 if liked
-    json({"liked" => true, "already_liked" => !liked, "post_id" => post})
+    {liked: true, already_liked: !liked, post_id: post}
   end
 
   not_found { {error: "not found"} }
