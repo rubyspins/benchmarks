@@ -1,0 +1,54 @@
+{
+  "avg_bytes": 11613,
+  "conc": 16,
+  "errors": 0,
+  "gzip": true,
+  "invalid_reasons": {
+  },
+  "invalid_responses": 0,
+  "latency": {
+    "max_ms": 84.671,
+    "mean_ms": 3.18,
+    "n": 40185,
+    "p50_ms": 1.868,
+    "p90_ms": 6.299,
+    "p99_ms": 22.223
+  },
+  "ok": 40185,
+  "path": "/searches?q=coffee",
+  "profile": "mixed-read-write-v1",
+  "rps": 5021.3,
+  "secs": 8.0,
+  "statuses": {
+    "200": 40185
+  },
+  "validation": "route-contract-v1",
+  "writer": {
+    "avg_bytes": 9080,
+    "conc": 1,
+    "errors": 0,
+    "gzip": true,
+    "invalid_reasons": {
+    },
+    "invalid_responses": 0,
+    "latency": {
+      "max_ms": 56.959,
+      "mean_ms": 7.15,
+      "n": 80,
+      "p50_ms": 4.675,
+      "p90_ms": 13.783,
+      "p99_ms": 56.959
+    },
+    "ok": 80,
+    "path": "POST /rooms/201306877/messages",
+    "rps": 9.9,
+    "secs": 8.09,
+    "statuses": {
+      "200": 80
+    },
+    "validation": "route-contract-v1"
+  },
+  "writer_rate_limit": 10,
+  "steal_percent": 0.37,
+  "generator_cpu_percent": 28.04339184188452
+}

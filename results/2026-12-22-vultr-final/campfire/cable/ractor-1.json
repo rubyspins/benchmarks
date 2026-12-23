@@ -1,0 +1,421 @@
+{
+  "app": "ractor",
+  "round": 1,
+  "preflight": {
+    "room_show": {
+      "message_ids": [
+        933434601,
+        933434602,
+        933434603,
+        933434604,
+        933434605,
+        933434606,
+        933434607,
+        933434608,
+        933434609,
+        933434610,
+        933434611,
+        933434612,
+        933434613,
+        933434614,
+        933434615,
+        933434616,
+        933434617,
+        933434618,
+        933434619,
+        933434620,
+        933434621,
+        933434622,
+        933434623,
+        933434624,
+        933434625,
+        933434626,
+        933434627,
+        933434628,
+        933434629,
+        933434481,
+        303968118,
+        749124092,
+        684468941,
+        366357198,
+        746403085,
+        217777555,
+        421488677,
+        925779126,
+        933434630,
+        136976342
+      ],
+      "decoded_bytes": 417051,
+      "wire_bytes": 22370,
+      "body_sha256": "a985bbe0c89f8fb760275b48c13fd94dc5770fa426435322673ce5fd1658a5da",
+      "encoding": "gzip",
+      "content_type": "text/html; charset=utf-8"
+    },
+    "messages_page": {
+      "message_ids": [
+        933434529,
+        933434530,
+        933434531,
+        933434532,
+        933434533,
+        933434534,
+        933434535,
+        933434536,
+        933434537,
+        933434538,
+        933434539,
+        933434540,
+        933434541,
+        933434542,
+        933434543,
+        933434544,
+        933434545,
+        933434546,
+        933434547,
+        933434548,
+        933434549,
+        933434550,
+        933434551,
+        933434552,
+        933434553,
+        933434554,
+        933434555,
+        933434556,
+        933434557,
+        933434558,
+        933434559,
+        933434560,
+        933434561,
+        933434562,
+        933434563,
+        933434564,
+        933434565,
+        933434566,
+        933434567,
+        933434568
+      ],
+      "decoded_bytes": 384885,
+      "wire_bytes": 13333,
+      "body_sha256": "4f06f8ae06be431fe8de585d7f0be8b3c2309834f91ddf2445b0ceae56811333",
+      "encoding": "gzip",
+      "content_type": "text/html; charset=utf-8"
+    },
+    "sidebar": {
+      "message_ids": null,
+      "decoded_bytes": 30811,
+      "wire_bytes": 5873,
+      "body_sha256": "e047d8e8e79b6a463da30228ebeaf58f3cc07c497b44ceaebab51feb37cb850c",
+      "encoding": "gzip",
+      "content_type": "text/html; charset=utf-8"
+    },
+    "search": {
+      "message_ids": [
+        933434483,
+        933434510,
+        933434520,
+        933434530,
+        933434540,
+        933434550,
+        933434560,
+        933434570,
+        933434580,
+        933434590,
+        933434600,
+        933434610,
+        933434620
+      ],
+      "decoded_bytes": 149942,
+      "wire_bytes": 9811,
+      "body_sha256": "dc80b89a528a0b43766e7f985d7009856513eac990f02850adc381181f3ce2d5",
+      "encoding": "gzip",
+      "content_type": "text/html; charset=utf-8"
+    },
+    "avatar": {
+      "message_ids": null,
+      "decoded_bytes": 3364,
+      "wire_bytes": 3354,
+      "body_sha256": "03511ce37fe4c163e6af2b64238248fbfc7461241cb125c73f708ea1f4d170de",
+      "encoding": "gzip",
+      "content_type": "image/webp"
+    },
+    "static_css": {
+      "message_ids": null,
+      "decoded_bytes": 1218,
+      "wire_bytes": 647,
+      "body_sha256": "506e23f429d9d56fc5716e4dbe135c35dd0f017c6883290d58fab02ece4a141c",
+      "encoding": "gzip",
+      "content_type": "text/css"
+    },
+    "up": {
+      "message_ids": null,
+      "decoded_bytes": 73,
+      "wire_bytes": 82,
+      "body_sha256": "7e6c9877b2dec7dfadc43e742246d94d515f703dc8e04611320aaca6e26c3af3",
+      "encoding": "gzip",
+      "content_type": "text/html; charset=utf-8"
+    }
+  },
+  "http": [
+
+  ],
+  "mixed_http": [
+
+  ],
+  "load_start": "0.93 1.24 2.02 1/325 315679",
+  "memory_mb": 109.9,
+  "cable": [
+    {
+      "clients": 100,
+      "connect_secs": 0.41,
+      "distinct_session_cookies": 1,
+      "failed": 0,
+      "latency": {
+        "all_clients": {
+          "max_ms": 78.463,
+          "mean_ms": 14.07,
+          "n": 30,
+          "p50_ms": 10.127,
+          "p90_ms": 19.711,
+          "p99_ms": 78.463
+        },
+        "complete": 30,
+        "messages": 30,
+        "per_client": {
+          "max_ms": 78.463,
+          "mean_ms": 12.52,
+          "n": 3000,
+          "p50_ms": 9.271,
+          "p90_ms": 19.615,
+          "p99_ms": 77.055
+        },
+        "post": {
+          "max_ms": 47.935,
+          "mean_ms": 10.72,
+          "n": 30,
+          "p50_ms": 7.383,
+          "p90_ms": 17.919,
+          "p99_ms": 47.935
+        },
+        "post_attempts": 30,
+        "post_errors": 0,
+        "post_successes": 30
+      },
+      "ready": 100,
+      "refreshes": 0,
+      "session_rows": 1,
+      "subscriptions_per_client": 6,
+      "subscriptions_per_client_range": {
+        "max": 6,
+        "min": 6
+      },
+      "throughput": {
+        "all_clients": {
+          "max_ms": 133.119,
+          "mean_ms": 10.0,
+          "n": 11208,
+          "p50_ms": 9.007,
+          "p90_ms": 14.367,
+          "p99_ms": 26.351
+        },
+        "complete": 11208,
+        "delivered_msgs_per_sec": 746.8,
+        "drain_secs": 0.0,
+        "frames_per_sec": 74685.0,
+        "per_client": {
+          "max_ms": 133.119,
+          "mean_ms": 8.08,
+          "n": 1120800,
+          "p50_ms": 7.111,
+          "p90_ms": 12.303,
+          "p99_ms": 24.111
+        },
+        "post": {
+          "max_ms": 126.783,
+          "mean_ms": 5.35,
+          "n": 11208,
+          "p50_ms": 4.263,
+          "p90_ms": 8.815,
+          "p99_ms": 20.335
+        },
+        "post_attempts": 11208,
+        "post_errors": 0,
+        "posted": 11208,
+        "posters": 4,
+        "posts_per_sec": 746.9,
+        "wire_mb_per_sec": null
+      },
+      "unread_frames": 1123800
+    },
+    {
+      "clients": 500,
+      "connect_secs": 0.44,
+      "distinct_session_cookies": 1,
+      "failed": 0,
+      "latency": {
+        "all_clients": {
+          "max_ms": 61.279,
+          "mean_ms": 13.97,
+          "n": 30,
+          "p50_ms": 11.535,
+          "p90_ms": 20.511,
+          "p99_ms": 61.279
+        },
+        "complete": 30,
+        "messages": 30,
+        "per_client": {
+          "max_ms": 61.279,
+          "mean_ms": 8.33,
+          "n": 15000,
+          "p50_ms": 7.031,
+          "p90_ms": 11.943,
+          "p99_ms": 59.391
+        },
+        "post": {
+          "max_ms": 6.711,
+          "mean_ms": 3.41,
+          "n": 30,
+          "p50_ms": 3.029,
+          "p90_ms": 5.055,
+          "p99_ms": 6.711
+        },
+        "post_attempts": 30,
+        "post_errors": 0,
+        "post_successes": 30
+      },
+      "ready": 500,
+      "refreshes": 0,
+      "session_rows": 1,
+      "subscriptions_per_client": 6,
+      "subscriptions_per_client_range": {
+        "max": 6,
+        "min": 6
+      },
+      "throughput": {
+        "all_clients": {
+          "max_ms": 876.543,
+          "mean_ms": 47.44,
+          "n": 2470,
+          "p50_ms": 42.335,
+          "p90_ms": 64.767,
+          "p99_ms": 99.839
+        },
+        "complete": 2470,
+        "delivered_msgs_per_sec": 164.2,
+        "drain_secs": 0.01,
+        "frames_per_sec": 82122.0,
+        "per_client": {
+          "max_ms": 876.543,
+          "mean_ms": 37.43,
+          "n": 1235000,
+          "p50_ms": 32.767,
+          "p90_ms": 54.719,
+          "p99_ms": 87.615
+        },
+        "post": {
+          "max_ms": 858.111,
+          "mean_ms": 24.3,
+          "n": 2470,
+          "p50_ms": 19.567,
+          "p90_ms": 41.471,
+          "p99_ms": 71.679
+        },
+        "post_attempts": 2470,
+        "post_errors": 0,
+        "posted": 2470,
+        "posters": 4,
+        "posts_per_sec": 164.4,
+        "wire_mb_per_sec": null
+      },
+      "unread_frames": 1250000
+    },
+    {
+      "clients": 1000,
+      "connect_secs": 0.81,
+      "distinct_session_cookies": 1,
+      "failed": 0,
+      "latency": {
+        "all_clients": {
+          "max_ms": 82.559,
+          "mean_ms": 23.76,
+          "n": 30,
+          "p50_ms": 18.735,
+          "p90_ms": 39.295,
+          "p99_ms": 82.559
+        },
+        "complete": 30,
+        "messages": 30,
+        "per_client": {
+          "max_ms": 82.559,
+          "mean_ms": 10.02,
+          "n": 30000,
+          "p50_ms": 8.871,
+          "p90_ms": 14.695,
+          "p99_ms": 37.535
+        },
+        "post": {
+          "max_ms": 3.701,
+          "mean_ms": 2.65,
+          "n": 30,
+          "p50_ms": 2.577,
+          "p90_ms": 3.115,
+          "p99_ms": 3.701
+        },
+        "post_attempts": 30,
+        "post_errors": 0,
+        "post_successes": 30
+      },
+      "ready": 1000,
+      "refreshes": 0,
+      "session_rows": 1,
+      "subscriptions_per_client": 6,
+      "subscriptions_per_client_range": {
+        "max": 6,
+        "min": 6
+      },
+      "throughput": {
+        "all_clients": {
+          "max_ms": 240.127,
+          "mean_ms": 115.2,
+          "n": 1001,
+          "p50_ms": 109.631,
+          "p90_ms": 169.855,
+          "p99_ms": 215.935
+        },
+        "complete": 1001,
+        "delivered_msgs_per_sec": 66.3,
+        "drain_secs": 0.04,
+        "frames_per_sec": 66292.0,
+        "per_client": {
+          "max_ms": 240.127,
+          "mean_ms": 92.14,
+          "n": 1001000,
+          "p50_ms": 85.119,
+          "p90_ms": 145.279,
+          "p99_ms": 189.183
+        },
+        "post": {
+          "max_ms": 187.007,
+          "mean_ms": 60.0,
+          "n": 1001,
+          "p50_ms": 50.271,
+          "p90_ms": 111.359,
+          "p99_ms": 150.143
+        },
+        "post_attempts": 1001,
+        "post_errors": 0,
+        "posted": 1001,
+        "posters": 4,
+        "posts_per_sec": 66.5,
+        "wire_mb_per_sec": null
+      },
+      "unread_frames": 1031000
+    }
+  ],
+  "post_write_audit": {
+    "verified": true,
+    "acknowledged": 0
+  },
+  "richtext_http_posts": 0,
+  "persisted_writes": 0,
+  "load_end": "1.83 1.46 2.03 1/327 315841"
+}

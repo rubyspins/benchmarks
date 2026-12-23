@@ -1,5 +1,5 @@
 diff --git a/bench/compare.rb b/bench/compare.rb
-index 9e1f15f..deebfc8 100644
+index 9e1f15f..ae3e32b 100644
 --- a/bench/compare.rb
 +++ b/bench/compare.rb
 @@ -11,7 +11,7 @@ repo = File.expand_path("..", __dir__)
@@ -119,7 +119,7 @@ index 9e1f15f..deebfc8 100644
            warm_audit = []
            unless path
              audit = File.join(data, "post-warmup-#{name}.jsonl")
-@@ -207,14 +231,31 @@ begin
+@@ -207,14 +231,36 @@ begin
            end
          end
        end
@@ -130,7 +130,12 @@ index 9e1f15f..deebfc8 100644
 +      row[:cable] = options[:preflight] ? [] : cable_clients.map do |count|
 +        value = lg.call("cable", "--base", base, "--cookie", cookie, "--room", room.to_s, "--csrf", csrf,
 +          "--streams", scrape.fetch("streams").join(","), "--clients", count.to_s)
-+        raise "#{app}: cable clients failed #{value}" unless value.fetch("ready") == count && value.fetch("failed").zero? && value.dig("latency", "post_errors").zero?
++        complete = value.fetch("ready") == count && value.fetch("failed").zero? && value.dig("latency", "post_errors").zero?
++        unless complete
++          # an app that cannot hold this many is a result: note it and go on
++          puts "#{app} round #{iteration + 1}: cable #{count} clients FAILED, #{value["ready"]} of #{count} connected"
++          next value.merge("complete" => false)
++        end
 +        puts "#{app} round #{iteration + 1}: cable #{count} clients p50 #{value.dig('latency', 'all_clients', 'p50_ms')} ms, #{value.dig('throughput', 'delivered_msgs_per_sec')} msg/s"
 +        STDOUT.flush
 +        value
@@ -154,7 +159,7 @@ index 9e1f15f..deebfc8 100644
        row[:richtext_http_posts] = richtext_posts
        row[:persisted_writes] = actual_messages - initial_messages
        row[:load_end] = File.read("/proc/loadavg").strip
-@@ -235,7 +276,7 @@ begin
+@@ -235,7 +281,7 @@ begin
      [app, values]
    end
    metadata[:complete] = true

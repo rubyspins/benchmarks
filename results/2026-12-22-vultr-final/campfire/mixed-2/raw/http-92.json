@@ -1,0 +1,54 @@
+{
+  "avg_bytes": 16171,
+  "conc": 16,
+  "errors": 0,
+  "gzip": true,
+  "invalid_reasons": {
+  },
+  "invalid_responses": 0,
+  "latency": {
+    "max_ms": 19.039,
+    "mean_ms": 0.99,
+    "n": 128017,
+    "p50_ms": 0.854,
+    "p90_ms": 1.359,
+    "p99_ms": 5.899
+  },
+  "ok": 128017,
+  "path": "/rooms/486777696/messages?before=933434569",
+  "profile": "mixed-read-write-v1",
+  "rps": 15996.5,
+  "secs": 8.0,
+  "statuses": {
+    "200": 128017
+  },
+  "validation": "route-contract-v1",
+  "writer": {
+    "avg_bytes": 1993,
+    "conc": 1,
+    "errors": 0,
+    "gzip": true,
+    "invalid_reasons": {
+    },
+    "invalid_responses": 0,
+    "latency": {
+      "max_ms": 17.055,
+      "mean_ms": 5.3,
+      "n": 80,
+      "p50_ms": 4.211,
+      "p90_ms": 8.543,
+      "p99_ms": 17.055
+    },
+    "ok": 80,
+    "path": "POST /rooms/201306877/messages",
+    "rps": 9.9,
+    "secs": 8.09,
+    "statuses": {
+      "200": 80
+    },
+    "validation": "route-contract-v1"
+  },
+  "writer_rate_limit": 10,
+  "steal_percent": 1.82,
+  "generator_cpu_percent": 76.19194048922151
+}

@@ -1,0 +1,153 @@
+{
+  "metadata": {
+    "verification_revision": "ec02debb3e44f40b8778a6a42db3c4515b2f9eaf",
+    "response_validation": "route-contract-v1",
+    "started_at": "2026-12-23T00:37:23Z",
+    "seed_sha256": "43d79abe1a2265e1d7bcfca5fec368f8d57357ce5d9e02b3ad61f83fa301eeaf",
+    "server_cpus": "0-3",
+    "client_cpus": "4-7",
+    "network": "host",
+    "gzip": true,
+    "duration": 8,
+    "concurrencies": "16",
+    "rounds": 2,
+    "loadgen_sha256": "5f45991fe7ba439d14747cab70d0e17a133de071756a7009952a96a09d68dbd3",
+    "routes": "",
+    "profile": "cable",
+    "mixed_writer": null,
+    "images": {
+      "road-cruby": "sha256:5cd94666f537be6477327a6c62ce8090c92ec0a5ef85c466a5b3ed2eee5344c7",
+      "road": "sha256:3607f93ba93aa6c97721aa5d4812f443d818ae1e4a0305ecc6a71cc4599367b5",
+      "rust": "sha256:de14bb73329359502d5f92777a39956303f8c53a32a65bf440d3acbce54e81f2",
+      "rage": "sha256:5a115de313ef0ca892a901c095bfa534a757ac409cb5157bd5abef371e7e7541",
+      "ractor": "sha256:66f4bd32fc913bade65c10acaccfa01d56778127e641bdaa53b097760ae9fbb0"
+    },
+    "image_labels": {
+      "road-cruby": {
+        "org.opencontainers.image.revision": "02d4e7191a445f7e986558bf24c7722db151a8df"
+      },
+      "road": {
+        "org.opencontainers.image.revision": "02d4e7191a445f7e986558bf24c7722db151a8df",
+        "org.opencontainers.image.version": "24.04"
+      },
+      "rust": {
+        "org.opencontainers.image.description": "",
+        "org.opencontainers.image.licenses": "MIT",
+        "org.opencontainers.image.revision": "2c2092271b9c342b7bf0319241fc571cba12ab69",
+        "org.opencontainers.image.source": ""
+      },
+      "rage": {
+        "org.opencontainers.image.revision": "620aa7d0fd5a0fae9f63f73d68586893fde03385"
+      },
+      "ractor": {
+        "org.opencontainers.image.revision": "353e89993ef3aab4cfb329189881d5951afd3685"
+      }
+    },
+    "source_revisions": {
+      "road-cruby": {
+        "head": "02d4e7191a445f7e986558bf24c7722db151a8df",
+        "dirty": false
+      },
+      "road": {
+        "head": "02d4e7191a445f7e986558bf24c7722db151a8df",
+        "dirty": false
+      },
+      "rust": {
+        "head": "2c2092271b9c342b7bf0319241fc571cba12ab69",
+        "dirty": false
+      },
+      "rage": {
+        "head": "620aa7d0fd5a0fae9f63f73d68586893fde03385",
+        "dirty": false
+      },
+      "ractor": {
+        "head": "353e89993ef3aab4cfb329189881d5951afd3685",
+        "dirty": false
+      }
+    },
+    "preflight_only": false,
+    "topology": {
+      "road-cruby": {
+        "http_workers": "3",
+        "threads": "4",
+        "runtime": "CRuby",
+        "cable": "native",
+        "jobs": "forked jobs process",
+        "response_cache_mb": "64"
+      },
+      "road": {
+        "http_workers": "3",
+        "threads": "4",
+        "runtime": "Spinel native",
+        "cable": "native",
+        "jobs": "forked jobs process",
+        "response_cache_mb": "64"
+      },
+      "rust": {
+        "processes": 1,
+        "readers": "5",
+        "job_workers": "3",
+        "cable": "native tokio",
+        "jobs": "in-process",
+        "response_cache_mb": "64"
+      },
+      "rage": {
+        "http_workers": "3",
+        "runtime": "Rage/Iodine",
+        "response_cache_mb": "64"
+      },
+      "ractor": {
+        "processes": 1,
+        "runtime": "Falcon in worker Ractors",
+        "jobs": "in-process",
+        "cable": "in-process",
+        "response_cache_mb": "64"
+      }
+    },
+    "runtimes": {
+      "road-cruby": "road",
+      "road": "road",
+      "rust": "rust",
+      "rage": "rage",
+      "ractor": "ractor"
+    },
+    "complete": true
+  },
+  "results": {
+    "road-cruby": {
+      "room_show": null,
+      "messages_page": null,
+      "sidebar": null,
+      "search": null,
+      "post_message": null
+    },
+    "road": {
+      "room_show": null,
+      "messages_page": null,
+      "sidebar": null,
+      "search": null,
+      "post_message": null
+    },
+    "rust": {
+      "room_show": null,
+      "messages_page": null,
+      "sidebar": null,
+      "search": null,
+      "post_message": null
+    },
+    "rage": {
+      "room_show": null,
+      "messages_page": null,
+      "sidebar": null,
+      "search": null,
+      "post_message": null
+    },
+    "ractor": {
+      "room_show": null,
+      "messages_page": null,
+      "sidebar": null,
+      "search": null,
+      "post_message": null
+    }
+  }
+}

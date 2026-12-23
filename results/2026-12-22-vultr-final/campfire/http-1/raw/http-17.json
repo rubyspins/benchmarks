@@ -1,0 +1,27 @@
+{
+  "avg_bytes": 21325,
+  "conc": 4,
+  "errors": 0,
+  "gzip": true,
+  "invalid_reasons": {
+  },
+  "invalid_responses": 0,
+  "latency": {
+    "max_ms": 134.655,
+    "mean_ms": 0.51,
+    "n": 15654,
+    "p50_ms": 0.368,
+    "p90_ms": 0.698,
+    "p99_ms": 1.862
+  },
+  "ok": 15654,
+  "path": "/rooms/486777696",
+  "rps": 7823.6,
+  "secs": 2.0,
+  "statuses": {
+    "200": 15654
+  },
+  "validation": "route-contract-v1",
+  "steal_percent": 0.12,
+  "generator_cpu_percent": 34.91471264537281
+}

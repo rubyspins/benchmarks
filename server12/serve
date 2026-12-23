@@ -9,7 +9,7 @@ id deploy >/dev/null 2>&1 || useradd --system --create-home deploy
 rm -rf /srv/feed-data; install -d -o deploy /srv/feed-data
 install -o deploy "$root/challenge/seed/feed.db" /srv/feed-data/feed.db; sync; echo 3 > /proc/sys/vm/drop_caches
 case $1 in
-  road-*) dir=$root/road; start=$dir/start-${1#road-} ;;
+  road*-cruby|road*-native) dir=$root/${1%%-*}; start=$dir/start-${1#*-} ;;
   *) dir=$root/challenge/submissions/$1; start=$dir/start.sh ;;
 esac
 systemd-run --quiet --unit=feed --uid=deploy -p LimitNOFILE=65535 -p AmbientCapabilities=CAP_NET_BIND_SERVICE \

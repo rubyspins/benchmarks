@@ -1,15 +1,18 @@
 #!/usr/bin/env python3
-"""On the load generator: server12/score BOX OUT NAME[=START] ...
+"""On the first load generator: [HELPERS="IP ..."] server12/score BOX OUT NAME[=START] ...
 
 Finds the most users each entry holds, with the challenge's own k6 script and limits. It doubles the
 users until a run fails, narrows down, then holds for 5 minutes, stepping down when that fails.
-MAX is how many one generator can hold. Results go to OUT/NAME.json as they come.
+Users are split evenly between this generator and the HELPERS, and the slowest one's percentiles count.
+MAX is the most users to try: a server may open 65,535 files. A score means nothing where a generator's
+own CPU was near 100%. Results go to OUT/NAME.json as they come.
 """
 import json, os, pathlib, subprocess, sys, time
 
 box, out, names = sys.argv[1], pathlib.Path(sys.argv[2]), sys.argv[3:]
 root = pathlib.Path(__file__).resolve().parent
-MAX = int(os.environ.get("MAX", 60000))
+MAX = int(os.environ.get("MAX", 65000))
+HELPERS = os.environ.get("HELPERS", "").split()
 out.mkdir(parents=True, exist_ok=True)
 
 def ssh(command):
@@ -27,13 +30,14 @@ class Busy:
     LOOP = "while sleep 10; do head -1 /proc/stat; done"
 
     def __enter__(self):
-        remote = ["ssh", f"root@{box}", self.LOOP]
-        self.jobs = [subprocess.Popen(c, stdout=subprocess.PIPE, text=True) for c in (["sh", "-c", self.LOOP], remote)]
+        commands = [["sh", "-c", self.LOOP], *(["ssh", f"root@{host}", self.LOOP] for host in [*HELPERS, box])]
+        self.jobs = [subprocess.Popen(command, stdout=subprocess.PIPE, text=True) for command in commands]
         return self
 
     def __exit__(self, *_):
         for job in self.jobs: job.terminate()
-        self.generator, self.server = (self.peak(job.stdout.read()) for job in self.jobs)
+        *generators, self.server = (self.peak(job.stdout.read()) for job in self.jobs)
+        self.generator = max(busy or 0 for busy in generators)
 
     @staticmethod
     def peak(text):
@@ -42,19 +46,22 @@ class Busy:
         return max((round(100 * (sum(u) - u[3] - u[4]) / max(1, sum(u))) for u in used), default=None)
 
 def run(users, ramp, hold):
-    summary = out / "last.json"
-    summary.unlink(missing_ok=True)
     before = usage()
+    each = users // (1 + len(HELPERS))
+    k6 = f"ulimit -n 1000000; cd {root}/challenge; rm -f /tmp/k6.json; k6 run -q --summary-export /tmp/k6.json -e BASE_URL=http://{box} " \
+         f"-e VUS={each} -e RAMP_UP={ramp} -e DURATION={hold} bench/load.js >/dev/null 2>&1; code=$?; cat /tmp/k6.json; exit $code"
     with Busy() as busy:
-        result = subprocess.run(["k6", "run", "-q", "--summary-export", str(summary), "-e", f"BASE_URL=http://{box}", "-e", f"VUS={users}",
-                                 "-e", f"RAMP_UP={ramp}", "-e", f"DURATION={hold}", str(root / "challenge/bench/load.js")], capture_output=True, text=True)
+        jobs = [subprocess.Popen(command, stdout=subprocess.PIPE, text=True)
+                for command in (["bash", "-c", k6], *(["ssh", f"root@{host}", k6] for host in HELPERS))]
+        texts = [job.communicate()[0] for job in jobs]
     after = usage()
     seconds = after["at"] - before["at"]
-    metrics = json.loads(summary.read_text())["metrics"] if summary.exists() else {}
-    time_ms = metrics.get("http_req_duration", {})
-    entry = {"users": users, "hold": hold, "passed": result.returncode == 0, "k6_exit": result.returncode,
-             "p95_ms": time_ms.get("p(95)"), "p99_ms": time_ms.get("p(99)"), "failed": metrics.get("http_req_failed", {}).get("value"),
-             "requests": metrics.get("http_reqs", {}).get("count"), "server_cpu_percent": round(100 * (after["cpu"] - before["cpu"]) / seconds),
+    parts = [json.loads(text)["metrics"] if text.strip() else {} for text in texts]
+    worst = lambda name, value: max((part.get(name, {}).get(value, float("inf")) for part in parts), default=None)
+    entry = {"users": each * len(jobs), "hold": hold, "passed": all(job.returncode == 0 for job in jobs),
+             "k6_exit": [job.returncode for job in jobs], "p95_ms": worst("http_req_duration", "p(95)"),
+             "p99_ms": worst("http_req_duration", "p(99)"), "failed": worst("http_req_failed", "value"),
+             "requests": sum(part.get("http_reqs", {}).get("count", 0) for part in parts), "server_cpu_percent": round(100 * (after["cpu"] - before["cpu"]) / seconds),
              "steal_percent": round(100 * (after["steal"] - before["steal"]) / seconds, 1), "peak_mb": round(after["peak_mb"]),
              "server_busy_peak": busy.server, "generator_busy_peak": busy.generator}
     print(time.strftime("%T"), entry, flush=True)

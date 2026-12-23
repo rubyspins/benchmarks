@@ -8,8 +8,10 @@ require "road/sqlite"
 class Feed < Road
   STARTED = Time.now.to_i
   SECRET = ENV.fetch("JWT_SECRET")
-  POST = "json_object('id', p.id, 'body', p.body, 'created_at', p.created_at, 'author', u.username, " \
-         "'like_count', (SELECT count(*) FROM likes WHERE post_id = p.id))"
+  # A post's JSON. SQLite writes the answers whole, so Ruby builds no object for a row.
+  POST = "'{\"id\":' || p.id || ',\"body\":' || json_quote(p.body) || ',\"created_at\":\"' || p.created_at || " \
+         "'\",\"author\":' || json_quote(u.username) || ',\"like_count\":' || " \
+         "(SELECT count(*) FROM likes WHERE post_id = p.id) || '}'"
   FROM = "FROM posts p JOIN users u ON u.id = p.user_id"
 
   # One connection for each process, with its statements prepared once.
@@ -21,10 +23,15 @@ class Feed < Road
       db.exec("PRAGMA synchronous=NORMAL")
       db.exec("PRAGMA busy_timeout=5000")
       db.exec("PRAGMA mmap_size=1073741824")
+      db.exec("PRAGMA cache_size=-65536")
+      db.exec("PRAGMA temp_store=MEMORY")
       @ping = db.prepare("SELECT 1")
-      @feed = db.prepare("SELECT json_object('posts', json_group_array(json(item))) FROM " \
-                         "(SELECT #{POST} AS item #{FROM} ORDER BY p.created_at DESC, p.id DESC LIMIT 20)")
-      @post = db.prepare("SELECT json_object('post', #{POST}) #{FROM} WHERE p.id = ?")
+      @feed = db.prepare("SELECT '{\"posts\":[' || group_concat(item, ',') || ']}' FROM " \
+                         "(SELECT json_object('id', p.id, 'body', p.body, 'created_at', p.created_at, 'author', u.username, " \
+                         "'like_count', (SELECT count(*) FROM likes WHERE post_id = p.id)) AS item " \
+                         "#{FROM} ORDER BY p.created_at DESC, p.id DESC LIMIT 20)")
+      # +?: with a plain ? SQLite plans this join again for every id.
+      @post = db.prepare("SELECT '{\"post\":' || #{POST} || '}' #{FROM} WHERE p.id = +?")
       @create = db.prepare("INSERT INTO posts (user_id, body) VALUES (?, ?) RETURNING json_object('post', json_object(" \
                            "'id', id, 'body', body, 'created_at', created_at, 'author', ?, 'like_count', 0))")
       @like = db.prepare("INSERT INTO likes (user_id, post_id) VALUES (?, ?) ON CONFLICT DO NOTHING RETURNING post_id")
