@@ -1,7 +1,7 @@
 #!/bin/sh
 # Runs the harness in the Podman VM on a Mac: campfire/vm [harness options], from the repo's copy inside the VM.
 # <APP>_IMAGE and <APP>_BENCH_ENV pass through, such as ROAD_CRUBY_BENCH_ENV='{"THREADS":"0"}'.
-# The bench-runner image comes from agent-tools/handoffs/campfire/perf/bench-runner.Containerfile.
+# The bench-runner image comes from campfire/images/bench-runner.Dockerfile.
 root=$(cd "$(dirname "$0")/.." && pwd)
 flags=
 for name in $(env | sed -n 's/^\([A-Z_]*_\(IMAGE\|BENCH_ENV\)\)=.*/\1/p'); do flags="$flags -e $name"; done
