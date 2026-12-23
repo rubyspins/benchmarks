@@ -38,6 +38,21 @@ Messages per second that reach everyone in a room, two rounds, each listener a s
 | Rust | 1,388 / 1,385 | 486 / 496 |
 | C | 18 connected / 28 connected | 59 connected / 48 connected |
 
+Pages at new addresses, which nobody has ready, in requests per second. One pass, so treat close results as ties:
+
+| App | Room | Messages | Sidebar | Search |
+|---|---:|---:|---:|---:|
+| Rails | 108 | 163 | 355 | 214 |
+| Sinatra (Falcon) | 4,871 | 6,209 | 4,522 | 6,704 |
+| Rage | 4,038 | 8,890 | 4,910 | 6,608 |
+| Roda (Falcon) | 4,817 | 5,789 | 4,580 | 6,594 |
+| Roda (Puma) | 504 | 747 | 958 | 862 |
+| Ractors (Falcon) | 4,507 | 5,893 | 8,841 | 6,634 |
+| **Road, CRuby** | 9,412 | 16,455 | 12,909 | 9,128 |
+| **Road, native** | 9,954 | 16,544 | 12,851 | 12,432 |
+| Rust | 9,243 | 9,586 | 9,952 | 9,708 |
+| C | 772 | 910 | 6,478 | 1,981 |
+
 Memory of all processes together, in MB:
 
 | App | PSS |
