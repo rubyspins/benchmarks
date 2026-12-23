@@ -119,7 +119,7 @@ server12/check cruby             # the challenge's 42 checks
 (cd server12/road && bundle exec road build server.rb -o build/feed) && server12/check native
 ```
 
-Our entry was tuned after its first run, with ideas from other entries. Scores are in `results/2026-12-23-vultr-server12`. Compare them only with each other: the challenge's own leaderboard uses a different machine.
+Our entry was tuned after its first run, with ideas from other entries. Scores are in `results/2026-12-23-vultr-server12`; they come from the app as it was then, with hand-written SQL, and the current code has not been scored. Compare them only with each other: the challenge's own leaderboard uses a different machine.
 
 ## Boxes
 

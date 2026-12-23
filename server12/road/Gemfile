@@ -1,6 +1,5 @@
 source "https://rubygems.org"
 
-gem "puma"
-gem "rack", "~> 3.2"
-gem "spin-off", github: "rubyspins/spinoff"
-gem "spin-road", github: "rubyspins/spin-road", ref: "25f6079e81b0ea1651ae4c04b4eefe8fa11b1ffe"
+gem "nio4r" # epoll for Road::Server on CRuby
+gem "spin-off", "~> 0.12.1"
+gem "spin-road", "~> 0.12.2"

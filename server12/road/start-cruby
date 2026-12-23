@@ -3,4 +3,4 @@
 cd "$(dirname "$0")"
 ulimit -Sn "$(ulimit -Hn)"
 export RUBY_YJIT_ENABLE=1 BIND=$HOST IDLE_TIMEOUT=75
-exec bundle exec ruby server_cruby.rb
+exec bundle exec ruby server.rb
