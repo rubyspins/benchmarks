@@ -25,8 +25,7 @@ campfire/run 2026-12-21-vultr    # into results/
 | Basecamp's reads and posts | The same pages again and again: how fast an app hands out a page it has ready |
 | Mixed | The same, while someone posts ten times a second in another room |
 | New addresses (`--unique_urls`) | Pages nobody has ready: how fast an app builds and compresses one |
-| Live messages (`--cable`, with `CABLE_PEOPLE=1` in the environment) | A busy room: how many messages a second reach everyone. Every listener is a separate person, where Basecamp's harness uses one session for all |
-| Cable | 100, 500 and 1,000 people connected to a room that gets messages |
+| Cable | 100, 500 and 1,000 people connected to a room that gets messages. Basecamp's harness signs them all in as one session; `CABLE_PEOPLE=1` makes each a separate person |
 
 `campfire/harness.patch` registers the Ruby ports, reads the Puma Roda port's own schema, and records memory, CPU steal and Cable. The load, response checks and write audits are Basecamp's.
 
