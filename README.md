@@ -6,6 +6,7 @@ How fast is Ruby with [Road](https://github.com/rubyspins/spin-road) and [Spinof
 | --- | --- |
 | [`campfire/`](campfire) | One chat app in ten versions, with [Basecamp's harness](https://github.com/basecamp/once-campfire-verification) |
 | [`server12/`](server12) | [The $12 server challenge](https://github.com/arjaythedev/twelve-dollar-server-challenge): how many users 1 vCPU and 2 GB can serve |
+| [`keynote-query/`](keynote-query) | The query from DHH's Kaigi on Rails keynote, with ActiveRecord, Spinoff and Rust |
 
 ## Results
 
