@@ -1,0 +1,10 @@
+# frozen_string_literal: true
+
+source "https://rubygems.org"
+
+gem "sidekiq", "~> 8.0"
+gem "redis", "~> 5.4"
+gem "faktory_worker_ruby", "= 2.2.0"
+gem "pg", ">= 1.5"
+gem "sqlite3", ">= 2.9"
+gem "spin-off", ">= 0.14.0"

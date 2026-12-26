@@ -1,0 +1,128 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+# Sets up isolated worktrees, Ruby gems, native Spinel binaries, and Rust/Go harnesses
+# for the jobs benchmark suite under benchmarks/jobs/build/.
+# Never modifies existing feature branches in sibling repositories.
+
+require "fileutils"
+require "json"
+require "open3"
+require_relative "lib/services"
+
+JOBS_DIR = __dir__
+BUILD_DIR = File.join(JOBS_DIR, "build")
+VERSIONS = JSON.parse(File.read(File.join(JOBS_DIR, "versions.json")))
+
+def run!(*cmd, chdir: JOBS_DIR, env: {})
+  puts "+ #{cmd.join(" ")}"
+  system(env, *cmd, chdir: chdir, exception: true)
+end
+
+def find_spinel_bin
+  return ENV["SPINEL_BIN"] if ENV["SPINEL_BIN"] && File.executable?(ENV["SPINEL_BIN"])
+
+  candidates = [
+    File.expand_path("../../toolchains/spinel-2026.12.22.1/bin/spinel", JOBS_DIR),
+    File.expand_path("../../toolchains/spinel-sync-1225/bin/spinel", JOBS_DIR),
+    File.expand_path("../../toolchains/spinel/bin/spinel", JOBS_DIR),
+    JobsBench::Services.executable("spinel").to_s
+  ]
+  candidates.find { |p| !p.empty? && File.executable?(p) }
+end
+
+def find_spinoff_lib
+  return ENV["SPINOFF_LIB"] if ENV["SPINOFF_LIB"] && Dir.exist?(ENV["SPINOFF_LIB"])
+
+  spec = Gem::Specification.find_by_name("spin-off")
+  File.join(spec.full_gem_path, "lib")
+rescue Gem::MissingSpecError
+  nil
+end
+
+FileUtils.mkdir_p(BUILD_DIR)
+
+# 1. Isolated checkout of pinned SpinJobs baseline (tag v0.3.1)
+baseline_dir = File.join(BUILD_DIR, "spin-jobs-baseline")
+baseline_ref = VERSIONS.fetch("spin_jobs_baseline").fetch("ref")
+sibling_spin_jobs = File.expand_path("../../spin-jobs", JOBS_DIR)
+
+unless Dir.exist?(baseline_dir)
+  if Dir.exist?(File.join(sibling_spin_jobs, ".git"))
+    run!("git", "clone", "--no-checkout", sibling_spin_jobs, baseline_dir)
+  else
+    run!("git", "clone", "--no-checkout", VERSIONS.fetch("spin_jobs_baseline").fetch("repo"), baseline_dir)
+  end
+  run!("git", "-C", baseline_dir, "checkout", "--detach", baseline_ref)
+else
+  puts "spin-jobs baseline already checked out at #{baseline_dir} (#{baseline_ref})"
+end
+
+# 2. Install Ruby benchmark gems (isolated bundle under jobs/ruby/.bundle)
+ruby_dir = File.join(JOBS_DIR, "ruby")
+run!("bundle", "config", "set", "--local", "path", File.join(BUILD_DIR, "vendor/bundle"), chdir: ruby_dir)
+run!("bundle", "install", chdir: ruby_dir)
+
+# 3. Compile native Spinel binary for SpinJobs baseline
+spinel_bin = find_spinel_bin
+spinoff_lib = find_spinoff_lib
+if spinel_bin && spinoff_lib
+  out_bin = File.join(BUILD_DIR, "spin_jobs_baseline_native")
+  puts "Building SpinJobs baseline native binary with #{spinel_bin}..."
+  build_env = {}
+  if Dir.exist?("/opt/homebrew/opt/libpq/lib")
+    build_env["LIBRARY_PATH"] = ["/opt/homebrew/opt/libpq/lib", ENV["LIBRARY_PATH"]].compact.join(":")
+    build_env["CPATH"] = ["/opt/homebrew/opt/libpq/include", ENV["CPATH"]].compact.join(":")
+  end
+  run!(
+    spinel_bin, "--strict-require", "--no-inline-rbs",
+    "-I", File.join(baseline_dir, "lib"),
+    "-I", spinoff_lib,
+    File.join(JOBS_DIR, "workloads/spin_jobs_runner.rb"),
+    "-o", out_bin,
+    env: build_env
+  )
+  candidate_lib = ENV.fetch("SPIN_JOBS_LIB", File.expand_path("../../.worktrees/spin-jobs-perf/lib", JOBS_DIR))
+  if Dir.exist?(candidate_lib)
+    cand_bin = File.join(BUILD_DIR, "spin_jobs_candidate_native")
+    puts "Building SpinJobs candidate native binary..."
+    run!(
+      spinel_bin, "--strict-require", "--no-inline-rbs",
+      "-I", candidate_lib,
+      "-I", spinoff_lib,
+      File.join(JOBS_DIR, "workloads/spin_jobs_runner.rb"),
+      "-o", cand_bin,
+      env: build_env
+    )
+  end
+  spin_kick_lib = File.expand_path("../../spin-kick/lib", JOBS_DIR)
+  if Dir.exist?(spin_kick_lib)
+    kick_bin = File.join(BUILD_DIR, "spin_kick_native")
+    puts "Building SpinKick native binary..."
+    run!(
+      spinel_bin, "--strict-require", "--no-inline-rbs",
+      "-I", spin_kick_lib,
+      File.join(JOBS_DIR, "workloads/spin_kick_runner.rb"),
+      "-o", kick_bin
+    )
+  end
+else
+  warn "Skipping Spinel native build (spinel_bin=#{spinel_bin.inspect}, spinoff_lib=#{spinoff_lib.inspect})"
+end
+
+# 4. Build Rust harness if present
+rust_dir = File.join(JOBS_DIR, "rust")
+if File.exist?(File.join(rust_dir, "Cargo.toml")) && system("command -v cargo >/dev/null 2>&1")
+  run!("cargo", "build", "--release", chdir: rust_dir)
+end
+
+# 5. Build Go harness if present
+go_dir = File.join(JOBS_DIR, "go")
+if File.exist?(File.join(go_dir, "go.mod")) && system("command -v go >/dev/null 2>&1")
+  run!("go", "build", "-o", File.join(BUILD_DIR, "go_jobs_runner"), ".", chdir: go_dir)
+end
+
+# 6. Run reconciler self-test
+run!("ruby", File.join(JOBS_DIR, "test/reconcile_test.rb"))
+
+puts "jobs/setup complete."

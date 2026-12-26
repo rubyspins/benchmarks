@@ -1,0 +1,26 @@
+{
+  "system": "sidekiq-oss-redis",
+  "workload": "enqueue",
+  "style": "bulk",
+  "round": 1,
+  "count": 100000,
+  "placement": "local-loopback",
+  "persistence": "aof-everysec",
+  "metrics": {
+    "mode": "enqueue",
+    "style": "bulk",
+    "count": 100000,
+    "elapsed_ms": 516.109,
+    "rate_per_sec": 193757.52,
+    "peak_rss_mb": 68.83609375,
+    "stack_cpu_s": 0.9334729999999999,
+    "runner_cpu_s": 0.8534729999999999,
+    "runner_peak_rss_mb": 38.24609375,
+    "wall_s": 0.9487
+  },
+  "reconciliation": {
+    "ok": true,
+    "accepted": 100000,
+    "missing": 0
+  }
+}

@@ -1,0 +1,39 @@
+{
+  "system": "asynq-redis",
+  "workload": "mixed",
+  "round": 2,
+  "count": 31,
+  "placement": "local-loopback",
+  "persistence": "aof-everysec",
+  "metrics": {
+    "completed": 31,
+    "elapsed_ms": 1468.689,
+    "handler_ms": 217.508,
+    "count": 31,
+    "offered_rate": 40.0,
+    "achieved_rate": 41.25,
+    "producer_ms": 727.233,
+    "peak_rss_mb": 30.23,
+    "stack_cpu_s": 0.04,
+    "idle_wakeup_ms": 515.0,
+    "p50_ms": 404.0,
+    "p95_ms": 724.0,
+    "p99_ms": 768.0,
+    "max_ms": 768.0
+  },
+  "reconciliation": {
+    "ok": true,
+    "accepted": 31,
+    "unique_completed": 31,
+    "total_completions": 31,
+    "duplicate_executions": 0,
+    "duplicate_ids_sample": [],
+    "failed": 0,
+    "outstanding": 0,
+    "missing": 0,
+    "missing_ids_sample": [],
+    "unexpected": 0,
+    "unexpected_ids_sample": [],
+    "suppressed_duplicates": 0
+  }
+}

@@ -1,0 +1,33 @@
+{
+  "system": "spin-jobs-v0.3-pg-native",
+  "workload": "fault",
+  "round": 1,
+  "placement": "local-loopback",
+  "persistence": "wal+sync_commit=on",
+  "reliability_note": "at-least-once lease recovery",
+  "metrics": {
+    "mode": "fault",
+    "stale_rejected": true,
+    "recovery_ms": 43.667,
+    "peak_rss_mb": 40.06,
+    "stack_cpu_s": 0.03,
+    "wall_s": 0.7263
+  },
+  "reconciliation": {
+    "ok": true,
+    "accepted": 10,
+    "unique_completed": 9,
+    "total_completions": 10,
+    "duplicate_executions": 1,
+    "duplicate_ids_sample": [
+      "f-retry"
+    ],
+    "failed": 1,
+    "outstanding": 0,
+    "missing": 0,
+    "missing_ids_sample": [],
+    "unexpected": 0,
+    "unexpected_ids_sample": [],
+    "suppressed_duplicates": 1
+  }
+}

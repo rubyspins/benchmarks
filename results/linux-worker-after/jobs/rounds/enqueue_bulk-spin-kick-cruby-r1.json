@@ -1,0 +1,26 @@
+{
+  "system": "spin-kick-cruby",
+  "workload": "enqueue",
+  "style": "bulk",
+  "round": 1,
+  "count": 100000,
+  "placement": "local-loopback",
+  "persistence": "aof-everysec",
+  "metrics": {
+    "mode": "enqueue",
+    "style": "bulk",
+    "count": 100000,
+    "elapsed_ms": 906.76,
+    "rate_per_sec": 110282.77,
+    "peak_rss_mb": 54.335,
+    "stack_cpu_s": 0.9742730000000001,
+    "runner_cpu_s": 0.294273,
+    "runner_peak_rss_mb": 17.125,
+    "wall_s": 0.9992
+  },
+  "reconciliation": {
+    "ok": true,
+    "accepted": 100000,
+    "missing": 0
+  }
+}

@@ -1,0 +1,36 @@
+{
+  "system": "spin-kick-native",
+  "workload": "fault",
+  "round": 1,
+  "placement": "local-loopback",
+  "persistence": "aof-everysec",
+  "reliability_note": "SIGKILL, max recovery including 500 ms lease, plus retry and fencing probes",
+  "metrics": {
+    "mode": "fault",
+    "stale_rejected": true,
+    "recovery_ms": 502.067,
+    "reliability_note": "SIGKILL, max recovery including 500 ms lease, plus retry and fencing probes",
+    "peak_rss_mb": 25.4,
+    "stack_cpu_s": 0.061467999999999995,
+    "runner_cpu_s": 0.031467999999999996,
+    "runner_peak_rss_mb": 11.0,
+    "wall_s": 1.0382
+  },
+  "reconciliation": {
+    "ok": true,
+    "accepted": 11,
+    "unique_completed": 10,
+    "total_completions": 11,
+    "duplicate_executions": 1,
+    "duplicate_ids_sample": [
+      "after-effect"
+    ],
+    "failed": 1,
+    "outstanding": 0,
+    "missing": 0,
+    "missing_ids_sample": [],
+    "unexpected": 0,
+    "unexpected_ids_sample": [],
+    "suppressed_duplicates": 1
+  }
+}

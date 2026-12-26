@@ -1,0 +1,39 @@
+{
+  "system": "river-postgres",
+  "workload": "mixed",
+  "round": 3,
+  "count": 61,
+  "placement": "local-loopback",
+  "persistence": "wal+sync_commit=on",
+  "metrics": {
+    "completed": 61,
+    "elapsed_ms": 2114.181,
+    "handler_ms": 632.335,
+    "count": 61,
+    "offered_rate": 40.0,
+    "achieved_rate": 40.44,
+    "producer_ms": 1483.53,
+    "peak_rss_mb": 51.8,
+    "stack_cpu_s": 0.07,
+    "idle_wakeup_ms": 11.0,
+    "p50_ms": 70.0,
+    "p95_ms": 143.0,
+    "p99_ms": 379.0,
+    "max_ms": 405.0
+  },
+  "reconciliation": {
+    "ok": true,
+    "accepted": 61,
+    "unique_completed": 61,
+    "total_completions": 61,
+    "duplicate_executions": 0,
+    "duplicate_ids_sample": [],
+    "failed": 0,
+    "outstanding": 0,
+    "missing": 0,
+    "missing_ids_sample": [],
+    "unexpected": 0,
+    "unexpected_ids_sample": [],
+    "suppressed_duplicates": 0
+  }
+}

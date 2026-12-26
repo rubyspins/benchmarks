@@ -1,0 +1,466 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+# Reproducible jobs benchmark orchestrator.
+# Saves manifest.json and raw round JSONs under benchmarks/results/<label>/jobs/
+# and reconciles every run outside the queue.
+#
+# Usage:
+#   jobs/run <label> [--suite smoke|baseline|compare|fault|full] [--systems a,b] [--rounds 3]
+#                    [--drain-count 10000] [--enqueue-count 50000] [--mixed-count 100]
+
+require "fileutils"
+require "json"
+require "open3"
+require "optparse"
+require "tmpdir"
+
+require_relative "lib/reconcile"
+require_relative "lib/metrics"
+require_relative "lib/services"
+require_relative "lib/manifest"
+require_relative "lib/http_fixture"
+
+JOBS_DIR = __dir__
+BUILD_DIR = File.join(JOBS_DIR, "build")
+RESULTS_ROOT = File.expand_path("../results", JOBS_DIR)
+VERSIONS = JSON.parse(File.read(File.join(JOBS_DIR, "versions.json")))
+
+options = {
+  suite: "smoke",
+  systems: nil,
+  rounds: 2,
+  warmup: 1,
+  drain_count: 500,
+  enqueue_count: 500,
+  mixed_count: 40,
+  mixed_rate: 40.0,
+  poll_ms: 20,
+  spin_kick_workers: Integer(ENV.fetch("SPIN_KICK_WORKERS", "0")),
+  concurrency: Integer(ENV.fetch("SIDEKIQ_CONCURRENCY", "5")),
+  redis_persistence: "aof-everysec",
+  pg_sync_commit: "on"
+}
+
+parser = OptionParser.new do |o|
+  o.banner = "Usage: jobs/run <label> [options]"
+  o.on("--suite NAME", "smoke, baseline, fault, compare, full") { |v| options[:suite] = v }
+  o.on("--systems LIST", "Comma-separated system IDs") { |v| options[:systems] = v.split(",") }
+  o.on("--workloads LIST", "Comma-separated workloads: enqueue_single,enqueue_bulk,drain,mixed,fault") { |v| options[:workloads] = v.split(",") }
+  o.on("--rounds N", Integer) { |v| options[:rounds] = v }
+  o.on("--warmup N", Integer) { |v| options[:warmup] = v }
+  o.on("--drain-count N", Integer) { |v| options[:drain_count] = v }
+  o.on("--enqueue-count N", Integer) { |v| options[:enqueue_count] = v }
+  o.on("--mixed-count N", Integer) { |v| options[:mixed_count] = v }
+  o.on("--mixed-rate F", Float) { |v| options[:mixed_rate] = v }
+  o.on("--poll-ms N", Integer) { |v| options[:poll_ms] = v }
+  o.on("--spin-kick-workers N", Integer, "SpinKick pool workers (requires batch size one)") { |v| options[:spin_kick_workers] = v }
+  o.on("--concurrency N", Integer, "Sidekiq worker threads") { |v| options[:concurrency] = v }
+  o.on("--redis-persistence MODE", "none, rdb, aof-everysec, aof-always") { |v| options[:redis_persistence] = v }
+end
+parser.parse!(ARGV)
+
+label = ARGV.shift || abort(parser.banner)
+abort "invalid run label" unless label.match?(/\A[a-zA-Z0-9_-]+\z/)
+abort "invalid suite" unless %w[smoke baseline compare full fault].include?(options[:suite])
+abort "invalid workload" unless (Array(options[:workloads]) - %w[drain enqueue_bulk enqueue_single mixed fault]).empty?
+abort "invalid persistence mode" unless %w[none rdb aof-everysec aof-always].include?(options[:redis_persistence])
+abort "counts and concurrency must be positive" unless %i[concurrency rounds drain_count enqueue_count mixed_count].all? { |key| options[key].positive? }
+abort "invalid warmup or mixed rate" unless [0, 1].include?(options[:warmup]) && options[:mixed_rate].positive?
+batch = Integer(ENV.fetch("SPIN_KICK_BATCH", "16"), 10)
+abort "SPIN_KICK_BATCH must be positive" unless batch.positive?
+abort "SpinKick pool requires batch size one" if options[:spin_kick_workers].positive? && batch != 1
+abort "invalid SpinKick worker count" if options[:spin_kick_workers].negative?
+ENV["SPIN_KICK_WORKERS"] = options[:spin_kick_workers].to_s
+ENV["SPIN_KICK_BATCH"] = batch.to_s
+ENV["SIDEKIQ_CONCURRENCY"] = options[:concurrency].to_s
+out_root = File.join(RESULTS_ROOT, label, "jobs")
+rounds_dir = File.join(out_root, "rounds")
+abort "use a fresh run label" if Dir.exist?(rounds_dir)
+FileUtils.mkdir_p(rounds_dir)
+
+def find_spinoff_lib
+  return ENV["SPINOFF_LIB"] if ENV["SPINOFF_LIB"] && Dir.exist?(ENV["SPINOFF_LIB"])
+
+  File.join(Gem::Specification.find_by_name("spin-off").full_gem_path, "lib")
+end
+
+def find_spinel_bin
+  return ENV["SPINEL_BIN"] if ENV["SPINEL_BIN"] && File.executable?(ENV["SPINEL_BIN"])
+
+  [
+    File.expand_path("../../toolchains/spinel-2026.12.22.1/bin/spinel", JOBS_DIR),
+    File.expand_path("../../toolchains/spinel-sync-1225/bin/spinel", JOBS_DIR),
+    File.expand_path("../../toolchains/spinel/bin/spinel", JOBS_DIR),
+    JobsBench::Services.executable("spinel").to_s
+  ].find { |p| !p.empty? && File.executable?(p) }
+end
+
+def parse_kv(path)
+  return {} unless File.exist?(path)
+
+  h = {}
+  File.foreach(path) do |line|
+    k, v = line.strip.split("=", 2)
+    next unless k && v
+
+    h[k] = if v == "true"
+             true
+           elsif v == "false"
+             false
+           elsif v =~ /\A-?\d+\z/
+             v.to_i
+           elsif v =~ /\A-?\d+\.\d+\z/
+             v.to_f
+           else
+             v
+           end
+  end
+  h
+end
+
+def read_latencies(dir)
+  lats = []
+  wake = nil
+  Dir[File.join(dir, "latencies*.txt")].sort.each do |f|
+    File.foreach(f) do |line|
+      parts = line.strip.split("\t")
+      if parts.size == 2
+        val = parts[1].to_f
+        wake = val if parts[0] == "wake-0"
+        lats << val
+      elsif !parts.empty?
+        lats << parts[0].to_f
+      end
+    end
+  end
+  [lats, wake]
+end
+
+def merge_files(glob_pattern, dest_path)
+  File.open(dest_path, "w") do |out|
+    Dir[glob_pattern].sort.each do |f|
+      next if File.expand_path(f) == File.expand_path(dest_path)
+
+      File.foreach(f) { |l| out.write(l) }
+    end
+  end
+end
+
+SPINOFF_LIB = find_spinoff_lib
+SPINEL_BIN = find_spinel_bin
+BASELINE_LIB = File.join(BUILD_DIR, "spin-jobs-baseline/lib")
+CANDIDATE_LIB = ENV.fetch("SPIN_JOBS_LIB", File.expand_path("../../.worktrees/spin-jobs-perf/lib", JOBS_DIR))
+SPIN_KICK_LIB = ENV.fetch("SPIN_KICK_LIB", File.expand_path("../../spin-kick/lib", JOBS_DIR))
+BASELINE_NATIVE = File.join(BUILD_DIR, "spin_jobs_baseline_native")
+CANDIDATE_NATIVE = File.join(BUILD_DIR, "spin_jobs_candidate_native")
+SPIN_KICK_NATIVE = ENV.fetch("SPIN_KICK_NATIVE", File.join(BUILD_DIR, "spin_kick_native"))
+GO_RUNNER = File.join(BUILD_DIR, "go_jobs_runner")
+RUST_RUNNER = File.join(JOBS_DIR, "rust/target/release/apalis-bench")
+
+def system_cmd_for(sys_id)
+  case sys_id
+  when "spin-jobs-v0.3-sqlite-cruby"
+    { cmd: ["ruby", "-I", BASELINE_LIB, "-I", SPINOFF_LIB, File.join(JOBS_DIR, "workloads/spin_jobs_runner.rb")], backend: :sqlite, kind: :spin_jobs }
+  when "spin-jobs-v0.3-sqlite-native"
+    { cmd: [BASELINE_NATIVE], backend: :sqlite, kind: :spin_jobs }
+  when "spin-jobs-v0.3-pg-cruby"
+    { cmd: ["ruby", "-I", BASELINE_LIB, "-I", SPINOFF_LIB, File.join(JOBS_DIR, "workloads/spin_jobs_runner.rb")], backend: :postgres, kind: :spin_jobs }
+  when "spin-jobs-v0.3-pg-native"
+    { cmd: [BASELINE_NATIVE], backend: :postgres, kind: :spin_jobs }
+  when "spin-jobs-opt-sqlite-cruby"
+    { cmd: ["ruby", "-I", CANDIDATE_LIB, "-I", SPINOFF_LIB, File.join(JOBS_DIR, "workloads/spin_jobs_runner.rb")], backend: :sqlite, kind: :spin_jobs }
+  when "spin-jobs-opt-sqlite-native"
+    { cmd: [CANDIDATE_NATIVE], backend: :sqlite, kind: :spin_jobs }
+  when "spin-jobs-opt-pg-cruby"
+    { cmd: ["ruby", "-I", CANDIDATE_LIB, "-I", SPINOFF_LIB, File.join(JOBS_DIR, "workloads/spin_jobs_runner.rb")], backend: :postgres, kind: :spin_jobs }
+  when "spin-jobs-opt-pg-native"
+    { cmd: [CANDIDATE_NATIVE], backend: :postgres, kind: :spin_jobs }
+  when "sidekiq-oss-redis"
+    { cmd: ["bundle", "exec", "ruby", File.join(JOBS_DIR, "workloads/sidekiq_runner.rb")], chdir: File.join(JOBS_DIR, "ruby"), backend: :redis, kind: :sidekiq }
+  when "faktory-ruby"
+    { cmd: ["bundle", "exec", "ruby", File.join(JOBS_DIR, "workloads/faktory_runner.rb")], chdir: File.join(JOBS_DIR, "ruby"), backend: :faktory, kind: :faktory, supported: %w[enqueue_single drain] }
+  when "spin-kick-cruby"
+    { cmd: ["ruby", "-I", SPIN_KICK_LIB, File.join(JOBS_DIR, "workloads/spin_kick_runner.rb")], backend: :redis, kind: :spin_kick }
+  when "spin-kick-native"
+    { cmd: [SPIN_KICK_NATIVE], backend: :redis, kind: :spin_kick }
+  when "apalis-sqlite"
+    { cmd: [RUST_RUNNER, "sqlite"], backend: :sqlite, kind: :external, supported: %w[enqueue_single drain] }
+  when "apalis-postgres"
+    { cmd: [RUST_RUNNER, "postgres"], backend: :postgres, kind: :external, supported: %w[enqueue_single drain] }
+  when "apalis-redis"
+    { cmd: [RUST_RUNNER, "redis"], backend: :redis, kind: :external, supported: %w[enqueue_single drain] }
+  when "river-postgres"
+    { cmd: [GO_RUNNER, "river-postgres"], backend: :postgres, kind: :external, supported: %w[enqueue_single enqueue_bulk drain mixed] }
+  when "river-sqlite"
+    { cmd: [GO_RUNNER, "river-sqlite"], backend: :sqlite, kind: :external, supported: %w[enqueue_single enqueue_bulk drain] }
+  when "asynq-redis"
+    { cmd: [GO_RUNNER, "asynq-redis"], backend: :redis, kind: :external, supported: %w[enqueue_single drain mixed] }
+  else
+    abort "unknown system: #{sys_id}"
+  end
+end
+
+def with_service(backend, options)
+  svc = case backend
+        when :sqlite then JobsBench::Services::SqliteService.new
+        when :postgres then JobsBench::Services::PostgresService.new(sync_commit: options[:pg_sync_commit])
+        when :redis then JobsBench::Services::RedisService.new(persistence: options[:redis_persistence])
+        when :faktory then JobsBench::Services::FaktoryService.new
+        end
+  svc.start
+  spec = case backend
+         when :sqlite then svc.db_path
+         when :postgres, :redis, :faktory then svc.url
+         end
+  yield svc, spec
+ensure
+  svc&.stop
+end
+
+def run_subprocess_monitored(cmd, service_pids:, chdir: nil)
+  Dir.mktmpdir("jobs-usage-") do |tmp|
+    usage_file = File.join(tmp, "usage.json")
+    monitor = JobsBench::Metrics::StackMonitor.new(interval_s: 0.1) { service_pids }
+    monitor.start
+    t0 = Process.clock_gettime(Process::CLOCK_MONOTONIC)
+    begin
+      opts = chdir ? { chdir: chdir } : {}
+      system("python3", File.join(JOBS_DIR, "lib/measure.py"), usage_file, *cmd, **opts, exception: true)
+    ensure
+      elapsed = Process.clock_gettime(Process::CLOCK_MONOTONIC) - t0
+      stats = monitor.stop
+    end
+    usage = JSON.parse(File.read(usage_file))
+    stats["runner_cpu_s"] = usage.fetch("cpu_s")
+    stats["runner_peak_rss_mb"] = usage.fetch("rss_mb")
+    stats["stack_cpu_s"] += stats["runner_cpu_s"]
+    stats["peak_rss_mb"] += stats["runner_peak_rss_mb"]
+    stats.merge("wall_s" => elapsed.round(4))
+  end
+end
+
+def run_workload(sys_id, workload, round_idx, options, http_fixture)
+  spec_info = system_cmd_for(sys_id)
+  reason = "scenario #{workload} not implemented for #{sys_id} in harness" if spec_info[:supported] && !spec_info[:supported].include?(workload)
+  if sys_id == "apalis-redis" && workload == "drain" && options[:drain_count] >= 8000
+    reason = "Apalis Redis 1.5 promotes a backlog in one Lua unpack. Use --drain-count 5000."
+  end
+  if reason
+    return {
+      "system" => sys_id,
+      "workload" => workload.start_with?("enqueue_") ? "enqueue" : workload,
+      "style" => workload.start_with?("enqueue_") ? workload.sub("enqueue_", "") : nil,
+      "round" => round_idx,
+      "status" => "unsupported",
+      "reason" => reason,
+      "metrics" => {},
+      "reconciliation" => { "ok" => true, "missing" => 0, "duplicate_executions" => 0 }
+    }
+  end
+  cmd_base = JobsBench::Services.stack_prefix + spec_info[:cmd]
+  chdir = spec_info[:chdir]
+
+  with_service(spec_info[:backend], options) do |svc, db_spec|
+    Dir.mktmpdir("jobs-run-") do |work_dir|
+      case workload
+      when "enqueue_single", "enqueue_bulk"
+        style = workload == "enqueue_single" ? "single" : "bulk"
+        count = style == "single" ? [options[:enqueue_count], 2000].min : options[:enqueue_count]
+        stack = run_subprocess_monitored(
+          cmd_base + ["enqueue", db_spec, work_dir, count.to_s, style],
+          service_pids: svc.pids, chdir: chdir
+        )
+        kv = parse_kv(File.join(work_dir, "run.kv"))
+        accepted = JobsBench::Reconciler.read_id_log(File.join(work_dir, "accepted.txt"))
+        raise "enqueue count mismatch" unless accepted.length == count && accepted.uniq.length == count
+        rec = { "ok" => true, "accepted" => accepted.uniq.size, "missing" => count - accepted.uniq.size }
+        return {
+          "system" => sys_id, "workload" => "enqueue", "style" => style, "round" => round_idx,
+          "count" => count, "placement" => svc.placement, "persistence" => svc.persistence,
+          "metrics" => kv.merge(stack), "reconciliation" => rec
+        }
+
+      when "drain"
+        count = options[:drain_count]
+        stack = run_subprocess_monitored(
+          cmd_base + ["drain", db_spec, work_dir, count.to_s, options[:poll_ms].to_s],
+          service_pids: svc.pids, chdir: chdir
+        )
+        kv = parse_kv(File.join(work_dir, "run.kv"))
+        rec = JobsBench::Reconciler.reconcile_files(
+          accepted_path: File.join(work_dir, "accepted.txt"),
+          completions_path: File.join(work_dir, "completions.txt"),
+          failed_path: File.join(work_dir, "failed.txt"),
+          outstanding_path: File.join(work_dir, "outstanding.txt")
+        )
+        raise "drain did not complete every ID exactly once" unless rec.ok && rec.accepted == count &&
+          rec.unique_completed == count && rec.total_completions == count && rec.failed.zero? && rec.outstanding.zero?
+        kv["rate_per_sec"] = (rec.unique_completed * 1000.0 / kv.fetch("elapsed_ms")).round(2) if kv["elapsed_ms"].to_f > 0
+        cpu = stack["stack_cpu_s"].to_f
+        j_per_cpu = spec_info[:backend] != :faktory && cpu >= 0.1 ? (rec.unique_completed / cpu).round(2) : nil
+        return {
+          "system" => sys_id, "workload" => "drain", "round" => round_idx,
+          "count" => count, "concurrency" => kv["concurrency"],
+          "placement" => svc.placement, "persistence" => svc.persistence,
+          "metrics" => kv.merge(stack).merge("jobs_per_cpu_sec" => j_per_cpu),
+          "reconciliation" => rec.to_h
+        }
+
+      when "mixed"
+        count = options[:mixed_count]
+        rate = options[:mixed_rate]
+        expected = count + 1
+        spawn_opts = chdir ? { chdir: chdir } : {}
+        worker_pid = nil
+        prod_pid = nil
+        monitor = JobsBench::Metrics::StackMonitor.new(interval_s: 0.1) do
+          svc.pids + [worker_pid, prod_pid].compact
+        end
+        monitor.start
+        begin
+          worker_pid = Process.spawn(
+            *(cmd_base + ["work_mixed", db_spec, work_dir, expected.to_s, http_fixture.port.to_s, options[:poll_ms].to_s, "w0"]),
+            **spawn_opts
+          )
+          sleep 0.15
+          prod_pid = Process.spawn(
+            *(spec_info[:cmd] + ["produce_mixed", db_spec, work_dir, count.to_s, rate.to_s]),
+            **spawn_opts
+          )
+          _, prod_st = Process.wait2(prod_pid)
+          prod_pid = nil
+          raise "producer failed (#{prod_st.exitstatus})" unless prod_st.success?
+
+          File.write(File.join(work_dir, "stop.flag"), "done\n")
+          _, worker_st = Process.wait2(worker_pid)
+          worker_pid = nil
+          raise "worker failed (#{worker_st.exitstatus})" unless worker_st.success?
+        ensure
+          [worker_pid, prod_pid].compact.each do |pid|
+            Process.kill("KILL", pid) rescue nil
+            Process.wait(pid) rescue nil
+          end
+          stack = monitor.stop
+        end
+        merge_files(File.join(work_dir, "completions-*.txt"), File.join(work_dir, "completions.txt"))
+        rec = JobsBench::Reconciler.reconcile_files(
+          accepted_path: File.join(work_dir, "accepted.txt"),
+          completions_path: File.join(work_dir, "completions.txt"),
+          failed_path: File.join(work_dir, "failed.txt"),
+          outstanding_path: File.join(work_dir, "outstanding.txt")
+        )
+        raise "mixed job reconciliation failed" unless rec.ok && rec.unique_completed == expected && rec.total_completions == expected
+        lats, wake = read_latencies(work_dir)
+        prod_kv = parse_kv(File.join(work_dir, "producer.kv"))
+        worker_kv = parse_kv(File.join(work_dir, "worker-w0.kv"))
+        return {
+          "system" => sys_id, "workload" => "mixed", "round" => round_idx,
+          "count" => expected, "placement" => svc.placement, "persistence" => svc.persistence,
+          "metrics" => worker_kv.merge(prod_kv).merge(stack).merge(
+            "idle_wakeup_ms" => wake,
+            "p50_ms" => JobsBench::Metrics.percentile(lats, 50),
+            "p95_ms" => JobsBench::Metrics.percentile(lats, 95),
+            "p99_ms" => JobsBench::Metrics.percentile(lats, 99),
+            "max_ms" => lats.max
+          ),
+          "reconciliation" => rec.to_h
+        }
+
+      when "fault"
+        stack = run_subprocess_monitored(
+          cmd_base + ["fault", db_spec, work_dir],
+          service_pids: svc.pids, chdir: chdir
+        )
+        kv = parse_kv(File.join(work_dir, "run.kv"))
+        rec = JobsBench::Reconciler.reconcile_files(
+          accepted_path: File.join(work_dir, "accepted.txt"),
+          completions_path: File.join(work_dir, "completions.txt"),
+          failed_path: File.join(work_dir, "failed.txt"),
+          outstanding_path: File.join(work_dir, "outstanding.txt"),
+          effects_path: File.join(work_dir, "effects.txt")
+        )
+        if [:spin_jobs, :spin_kick].include?(spec_info[:kind])
+          raise "fault recovery failed for #{sys_id}" unless rec.ok && rec.accepted == 11 &&
+            rec.outstanding.zero? && rec.failed == 1 && rec.unique_completed == 10 &&
+            rec.suppressed_duplicates == 1 && kv["stale_rejected"] == true
+        end
+        return {
+          "system" => sys_id, "workload" => "fault", "round" => round_idx,
+          "placement" => svc.placement, "persistence" => svc.persistence,
+          "reliability_note" => kv["reliability_note"] || "at-least-once lease recovery",
+          "metrics" => kv.merge(stack),
+          "reconciliation" => rec.to_h
+        }
+      end
+    end
+  end
+end
+
+default_systems = case options[:suite]
+                  when "smoke" then %w[spin-jobs-v0.3-sqlite-cruby spin-jobs-v0.3-sqlite-native]
+                  when "baseline", "full"
+                    %w[
+                      spin-jobs-v0.3-sqlite-cruby spin-jobs-v0.3-sqlite-native
+                      spin-jobs-v0.3-pg-cruby spin-jobs-v0.3-pg-native
+                      sidekiq-oss-redis
+                      apalis-sqlite apalis-postgres apalis-redis
+                      river-postgres river-sqlite asynq-redis
+                      faktory-ruby
+                    ]
+                  when "compare" then %w[spin-kick-cruby spin-kick-native sidekiq-oss-redis spin-jobs-opt-sqlite-native spin-jobs-opt-pg-native]
+                  when "fault" then %w[spin-jobs-v0.3-sqlite-cruby spin-jobs-v0.3-pg-cruby sidekiq-oss-redis]
+                  else %w[spin-jobs-v0.3-sqlite-cruby]
+                  end
+
+default_systems += %w[spin-jobs-opt-sqlite-native spin-jobs-opt-pg-native spin-kick-native spin-kick-cruby] if options[:suite] == "full"
+systems = options[:systems] || default_systems
+workloads = options[:workloads] || case options[:suite]
+            when "smoke" then %w[drain fault]
+            when "fault" then %w[fault]
+            else %w[enqueue_single enqueue_bulk drain mixed fault]
+            end
+
+manifest = JobsBench::Manifest.build(
+  label: label,
+  suite: options[:suite],
+  versions: VERSIONS,
+  run_config: options.merge(systems: systems, workloads: workloads, stack_cpus: ENV["JOBS_STACK_CPUS"], spin_kick_batch: batch),
+  spinel_bin: SPINEL_BIN
+)
+File.write(File.join(out_root, "manifest.json"), JSON.pretty_generate(manifest))
+
+http_fixture = JobsBench::HttpFixture.new.start
+begin
+  workloads.each do |wl|
+    num_rounds = (wl == "fault") ? 1 : options[:rounds]
+    # Warmup pass (not saved)
+    if options[:warmup] > 0 && wl != "fault"
+      systems.each do |sys_id|
+        puts "[warmup] #{wl} / #{sys_id}"
+        run_workload(sys_id, wl, 0, options, http_fixture)
+      end
+    end
+
+    # Measured rounds with rotated system order
+    num_rounds.times do |r_idx|
+      order = systems.rotate(r_idx)
+      order.each do |sys_id|
+        puts "[round #{r_idx + 1}/#{num_rounds}] #{wl} / #{sys_id}"
+        res = run_workload(sys_id, wl, r_idx + 1, options, http_fixture)
+        fname = "#{wl}-#{sys_id}-r#{r_idx + 1}.json"
+        File.write(File.join(rounds_dir, fname), JSON.pretty_generate(res))
+        rec = res["reconciliation"]
+        puts "  -> rate=#{res.dig("metrics", "rate_per_sec") || "-"} ok=#{rec["ok"]} missing=#{rec["missing"]} dup=#{rec["duplicate_executions"]}"
+      end
+    end
+  end
+ensure
+  http_fixture.stop
+end
+
+puts "\nSaved results to #{out_root}"
+report, status = Open3.capture2("ruby", File.join(JOBS_DIR, "report"), label)
+abort "report failed" unless status.success?
+File.write(File.join(out_root, "REPORT.md"), report)
+puts report

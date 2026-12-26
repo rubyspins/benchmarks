@@ -1,0 +1,24 @@
+{
+  "system": "apalis-redis",
+  "workload": "enqueue",
+  "style": "bulk",
+  "round": 3,
+  "count": 5000,
+  "placement": "local-loopback",
+  "persistence": "aof-everysec",
+  "metrics": {
+    "mode": "enqueue",
+    "style": "bulk",
+    "count": 5000,
+    "elapsed_ms": 294.585,
+    "rate_per_sec": 16973.03,
+    "peak_rss_mb": 11.59,
+    "stack_cpu_s": 0.13,
+    "wall_s": 0.3009
+  },
+  "reconciliation": {
+    "ok": true,
+    "accepted": 5000,
+    "missing": 0
+  }
+}

@@ -1,0 +1,45 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+# Compare Redis allocations at equal depth, independent of runner RSS and AOF forks.
+# jobs/redis_memory COUNT OLD_LIB NEW_LIB
+require "json"
+require_relative "lib/services"
+
+count = Integer(ARGV.fetch(0))
+abort "usage: jobs/redis_memory COUNT OLD_LIB NEW_LIB" unless count.positive? && ARGV.length == 3
+runner = File.join(__dir__, "workloads/spin_kick_runner.rb")
+commands = {
+  "before" => ["ruby", "-I", File.absolute_path(ARGV[1]), runner],
+  "after" => ["ruby", "-I", File.absolute_path(ARGV[2]), runner],
+  "sidekiq" => ["bundle", "exec", "ruby", File.join(__dir__, "workloads/sidekiq_runner.rb")]
+}
+
+def redis(service, *args)
+  out, status = Open3.capture2("redis-cli", "-u", service.url, "--raw", *args)
+  abort "redis-cli failed" unless status.success?
+  out
+end
+
+def used(service)
+  Integer(redis(service, "INFO", "memory")[/^used_memory:(\d+)/, 1])
+end
+
+measurements = commands.map do |name, command|
+  service = JobsBench::Services::RedisService.new
+  begin
+    service.start
+    initial = used(service)
+    Dir.mktmpdir do |dir|
+      system(*JobsBench::Services.stack_prefix, *command, "enqueue", service.url, dir, count.to_s, "bulk",
+             chdir: File.join(__dir__, "ruby"), out: $stderr, exception: true)
+    end
+    depth = Integer(redis(service, "LLEN", name == "sidekiq" ? "queue:default" : "bench_sk:ready"))
+    abort "unexpected backlog" unless depth == count
+    final = used(service)
+    { system: name, depth: depth, empty_bytes: initial, loaded_bytes: final, bytes_per_job: (final - initial).fdiv(depth).round(2) }
+  ensure
+    service.stop
+  end
+end
+puts JSON.pretty_generate(measurements)

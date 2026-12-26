@@ -1,0 +1,24 @@
+{
+  "system": "sidekiq-oss-redis",
+  "workload": "enqueue",
+  "style": "bulk",
+  "round": 1,
+  "count": 1000000,
+  "placement": "local-loopback",
+  "persistence": "aof-everysec",
+  "metrics": {
+    "mode": "enqueue",
+    "style": "bulk",
+    "count": 1000000,
+    "elapsed_ms": 25153.894,
+    "rate_per_sec": 39755.28,
+    "peak_rss_mb": 221.72,
+    "stack_cpu_s": 6.35,
+    "wall_s": 26.259
+  },
+  "reconciliation": {
+    "ok": true,
+    "accepted": 1000000,
+    "missing": 0
+  }
+}

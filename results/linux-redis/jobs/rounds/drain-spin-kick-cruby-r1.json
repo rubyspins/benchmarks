@@ -1,0 +1,40 @@
+{
+  "system": "spin-kick-cruby",
+  "workload": "drain",
+  "round": 1,
+  "count": 5000,
+  "concurrency": null,
+  "placement": "local-loopback",
+  "persistence": "aof-everysec",
+  "metrics": {
+    "mode": "drain",
+    "count": 5000,
+    "completed": 5000,
+    "enqueue_ms": 105.471,
+    "elapsed_ms": 216.057,
+    "rate_per_sec": 23142.04,
+    "handler_ms": 2.805,
+    "storage_wait_ms": 213.252,
+    "peak_rss_mb": 33.16,
+    "stack_cpu_s": 0.38349999999999995,
+    "runner_cpu_s": 0.2035,
+    "runner_peak_rss_mb": 17.75,
+    "wall_s": 0.4024,
+    "jobs_per_cpu_sec": 13037.81
+  },
+  "reconciliation": {
+    "ok": true,
+    "accepted": 5000,
+    "unique_completed": 5000,
+    "total_completions": 5000,
+    "duplicate_executions": 0,
+    "duplicate_ids_sample": [],
+    "failed": 0,
+    "outstanding": 0,
+    "missing": 0,
+    "missing_ids_sample": [],
+    "unexpected": 0,
+    "unexpected_ids_sample": [],
+    "suppressed_duplicates": 0
+  }
+}

@@ -1,0 +1,39 @@
+{
+  "system": "spin-jobs-opt-pg-cruby",
+  "workload": "mixed",
+  "round": 3,
+  "count": 31,
+  "placement": "local-loopback",
+  "persistence": "wal+sync_commit=on",
+  "metrics": {
+    "completed": 31,
+    "elapsed_ms": 1039.367,
+    "handler_ms": 221.314,
+    "count": 31,
+    "offered_rate": 40.0,
+    "achieved_rate": 41.16,
+    "producer_ms": 728.943,
+    "peak_rss_mb": 51.73,
+    "stack_cpu_s": 0.14,
+    "idle_wakeup_ms": 6.0,
+    "p50_ms": 6.0,
+    "p95_ms": 25.0,
+    "p99_ms": 26.0,
+    "max_ms": 26.0
+  },
+  "reconciliation": {
+    "ok": true,
+    "accepted": 31,
+    "unique_completed": 31,
+    "total_completions": 31,
+    "duplicate_executions": 0,
+    "duplicate_ids_sample": [],
+    "failed": 0,
+    "outstanding": 0,
+    "missing": 0,
+    "missing_ids_sample": [],
+    "unexpected": 0,
+    "unexpected_ids_sample": [],
+    "suppressed_duplicates": 0
+  }
+}

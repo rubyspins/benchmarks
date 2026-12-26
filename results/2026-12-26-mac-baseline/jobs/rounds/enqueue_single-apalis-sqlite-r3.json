@@ -1,0 +1,24 @@
+{
+  "system": "apalis-sqlite",
+  "workload": "enqueue",
+  "style": "single",
+  "round": 3,
+  "count": 2000,
+  "placement": "local-file",
+  "persistence": "wal+normal",
+  "metrics": {
+    "mode": "enqueue",
+    "style": "single",
+    "count": 2000,
+    "elapsed_ms": 337.312,
+    "rate_per_sec": 5929.23,
+    "peak_rss_mb": 12.66,
+    "stack_cpu_s": 0.34,
+    "wall_s": 0.3519
+  },
+  "reconciliation": {
+    "ok": true,
+    "accepted": 2000,
+    "missing": 0
+  }
+}

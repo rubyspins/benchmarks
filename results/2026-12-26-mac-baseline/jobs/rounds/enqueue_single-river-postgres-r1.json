@@ -1,0 +1,24 @@
+{
+  "system": "river-postgres",
+  "workload": "enqueue",
+  "style": "single",
+  "round": 1,
+  "count": 2000,
+  "placement": "local-loopback",
+  "persistence": "wal+sync_commit=on",
+  "metrics": {
+    "mode": "enqueue",
+    "style": "single",
+    "count": 2000,
+    "elapsed_ms": 3724.138,
+    "rate_per_sec": 537.04,
+    "peak_rss_mb": 50.81,
+    "stack_cpu_s": 0.57,
+    "wall_s": 3.9778
+  },
+  "reconciliation": {
+    "ok": true,
+    "accepted": 2000,
+    "missing": 0
+  }
+}

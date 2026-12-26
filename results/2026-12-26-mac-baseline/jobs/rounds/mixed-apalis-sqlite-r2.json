@@ -1,0 +1,14 @@
+{
+  "system": "apalis-sqlite",
+  "workload": "mixed",
+  "style": null,
+  "round": 2,
+  "status": "unsupported",
+  "reason": "scenario mixed not implemented for apalis-sqlite in harness",
+  "metrics": {},
+  "reconciliation": {
+    "ok": true,
+    "missing": 0,
+    "duplicate_executions": 0
+  }
+}

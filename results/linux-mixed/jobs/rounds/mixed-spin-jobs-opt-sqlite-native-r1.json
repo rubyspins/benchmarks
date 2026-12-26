@@ -1,0 +1,39 @@
+{
+  "system": "spin-jobs-opt-sqlite-native",
+  "workload": "mixed",
+  "round": 1,
+  "count": 101,
+  "placement": "local-file",
+  "persistence": "wal+normal",
+  "metrics": {
+    "completed": 101,
+    "elapsed_ms": 2789.151,
+    "handler_ms": 531.075,
+    "count": 101,
+    "offered_rate": 40.0,
+    "achieved_rate": 40.4,
+    "producer_ms": 2475.389,
+    "peak_rss_mb": 26.07,
+    "stack_cpu_s": 0.09,
+    "idle_wakeup_ms": 7.0,
+    "p50_ms": 14.0,
+    "p95_ms": 34.0,
+    "p99_ms": 35.0,
+    "max_ms": 36.0
+  },
+  "reconciliation": {
+    "ok": true,
+    "accepted": 101,
+    "unique_completed": 101,
+    "total_completions": 101,
+    "duplicate_executions": 0,
+    "duplicate_ids_sample": [],
+    "failed": 0,
+    "outstanding": 0,
+    "missing": 0,
+    "missing_ids_sample": [],
+    "unexpected": 0,
+    "unexpected_ids_sample": [],
+    "suppressed_duplicates": 0
+  }
+}

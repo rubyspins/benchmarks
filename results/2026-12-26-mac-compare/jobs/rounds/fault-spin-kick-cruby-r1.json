@@ -1,0 +1,34 @@
+{
+  "system": "spin-kick-cruby",
+  "workload": "fault",
+  "round": 1,
+  "placement": "local-loopback",
+  "persistence": "aof-everysec",
+  "reliability_note": "at-least-once Lua lease + fencing token recovery",
+  "metrics": {
+    "mode": "fault",
+    "stale_rejected": true,
+    "recovery_ms": 0.382,
+    "reliability_note": "at-least-once Lua lease + fencing token recovery",
+    "peak_rss_mb": 9.67,
+    "stack_cpu_s": 0.0,
+    "wall_s": 0.0545
+  },
+  "reconciliation": {
+    "ok": true,
+    "accepted": 10,
+    "unique_completed": 9,
+    "total_completions": 10,
+    "duplicate_executions": 1,
+    "duplicate_ids_sample": [
+      "f-retry"
+    ],
+    "failed": 1,
+    "outstanding": 0,
+    "missing": 0,
+    "missing_ids_sample": [],
+    "unexpected": 0,
+    "unexpected_ids_sample": [],
+    "suppressed_duplicates": 1
+  }
+}

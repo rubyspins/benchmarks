@@ -1,0 +1,14 @@
+{
+  "system": "faktory-ruby",
+  "workload": "enqueue",
+  "style": "bulk",
+  "round": 1,
+  "status": "unsupported",
+  "reason": "scenario enqueue_bulk not implemented for faktory-ruby in harness",
+  "metrics": {},
+  "reconciliation": {
+    "ok": true,
+    "missing": 0,
+    "duplicate_executions": 0
+  }
+}
