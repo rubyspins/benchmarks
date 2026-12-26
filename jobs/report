@@ -52,7 +52,12 @@ end
 
 config = manifest.fetch("run_config", {})
 if config["spin_kick_batch"] && rounds.any? { |r| r["system"].start_with?("spin-kick") && r["workload"] == "drain" }
-  puts "SpinKick drain uses one consumer. Maximum jobs per claim = #{config["spin_kick_batch"]}."
+  workers = config["spin_kick_workers"].to_i
+  if workers > 0
+    puts "SpinKick pool workers = #{workers}. Maximum jobs per claim = #{config["spin_kick_batch"]}."
+  else
+    puts "SpinKick drain uses one consumer. Maximum jobs per claim = #{config["spin_kick_batch"]}."
+  end
   puts "Sidekiq worker threads = #{config["concurrency"]}." if rounds.any? { |r| r["system"] == "sidekiq-oss-redis" }
   puts
 end

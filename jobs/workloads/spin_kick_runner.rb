@@ -12,6 +12,7 @@
 #   fault         <redis_url> <out_dir>
 
 require "spin_kick"
+require "spin_kick/pool"
 require "socket"
 require "digest"
 
@@ -57,7 +58,8 @@ end
 class NoopHandler
   attr_reader :handler_us, :count
 
-  def initialize(comp_io)
+  def initialize(comp_io, concurrent = false)
+    @mutex = concurrent ? Mutex.new : nil
     @comp_io = comp_io
     @handler_us = 0
     @count = 0
@@ -65,6 +67,16 @@ class NoopHandler
 
   def perform(job)
     t0 = mono_us
+    if @mutex.nil?
+      record(job, t0)
+    else
+      @mutex.synchronize { record(job, t0) }
+    end
+  end
+
+  private
+
+  def record(job, t0)
     @comp_io.puts(job.key)
     @count += 1
     @handler_us += (mono_us - t0)
@@ -223,10 +235,16 @@ elsif mode == "drain"
   acc_io.close
 
   comp_io = File.open(File.join(out_dir, "completions.txt"), "w")
-  handler = NoopHandler.new(comp_io)
-  worker = SpinKick::Worker.new(queue, SpinKick::Registry.new.register("noop", handler))
+  workers = (ENV["SPIN_KICK_WORKERS"] || "0").to_i
+  handler = NoopHandler.new(comp_io, workers > 0)
+  registry = SpinKick::Registry.new.register("noop", handler)
+  worker = SpinKick::Worker.new(queue, registry)
   t0 = mono_us
-  if batch_size == 1
+  if workers > 0
+    raise "pool drains require batch size one" unless batch_size == 1
+    pool = SpinKick::Pool.new(redis_url, registry, namespace: queue.namespace, concurrency: workers)
+    raise "pool drain count mismatch" unless pool.drain(count) == count
+  elsif batch_size == 1
     worker.drain(count)
   else
     loop do
@@ -249,6 +267,7 @@ elsif mode == "drain"
     ["mode", "drain"],
     ["count", count],
     ["completed", handler.count],
+    ["concurrency", workers > 0 ? workers : 1],
     ["enqueue_ms", (enq_us / 1000.0).round(3)],
     ["elapsed_ms", (elapsed_us / 1000.0).round(3)],
     ["rate_per_sec", (handler.count * 1_000_000.0 / (elapsed_us > 0 ? elapsed_us : 1)).round(2)],

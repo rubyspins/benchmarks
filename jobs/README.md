@@ -15,6 +15,41 @@ ruby jobs/test/reconcile_test.rb
 
 Use a fresh label per run. Each results directory contains the configuration, tool versions and raw rounds. Use `--suite full` for all systems. Unsupported workloads are marked explicitly. Apalis Redis is excluded from large drains after a 10,000-job stall.
 
+## Native pool with matched worker counts
+
+Vultr used 8 vCPUs and Redis 8.12.2 with AOF fsync every second. The runner
+and Redis shared four CPU cores. The parent harness ran on the other four.
+Spinel used four scheduler threads. SpinKick used one job per lease, with
+its default 60-second lease and 24-hour deduplication window.
+
+```sh
+export SPIN_KICK_BATCH=1 SPINEL_WORKERS=4
+for workers in 1 5; do
+  jobs/run "pool-$workers" --suite compare --systems spin-kick-native,sidekiq-oss-redis \
+    --workloads drain --rounds 3 --warmup 0 --drain-count 500000 \
+    --spin-kick-workers "$workers" --concurrency "$workers"
+done
+```
+
+Both systems preloaded the backlog and used a synchronized completion log.
+SpinKick timing includes starting the pool and draining it to completion.
+Sidekiq timing starts with its threads ready and ends when its last handler
+records completion. Sidekiq OSS uses its standard fetch without lease recovery.
+
+| Workers per system | Native SpinKick jobs/s | Sidekiq OSS jobs/s | SpinKick / Sidekiq peak RSS |
+| ---: | ---: | ---: | ---: |
+| 1 | 14,607 (14,598–15,109) | 16,753 (16,474–16,986) | 176 / 204 MiB |
+| 5 | 29,258 (29,134–29,947) | 17,457 (16,405–17,626) | 178 / 209 MiB |
+
+The table shows medians and observed throughput ranges. All 12 drains
+reconciled all 500,000 jobs. The native recovery test killed a five-worker
+process with five leases. Three other jobs were still ready. A replacement
+pool completed all eight and duplicate submissions remained blocked.
+
+[One worker](../results/linux-pool-1/jobs/REPORT.md) ·
+[Five workers](../results/linux-pool-5/jobs/REPORT.md) ·
+[Recovery log](../results/linux-pool-5/jobs/recovery.log)
+
 ## 500,000-job backlog drain
 
 Compare SpinKick `612a0c9` and `62fca42` with Redis 8.12.2,

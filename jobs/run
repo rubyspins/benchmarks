@@ -36,6 +36,7 @@ options = {
   mixed_count: 40,
   mixed_rate: 40.0,
   poll_ms: 20,
+  spin_kick_workers: Integer(ENV.fetch("SPIN_KICK_WORKERS", "0")),
   concurrency: Integer(ENV.fetch("SIDEKIQ_CONCURRENCY", "5")),
   redis_persistence: "aof-everysec",
   pg_sync_commit: "on"
@@ -53,6 +54,7 @@ parser = OptionParser.new do |o|
   o.on("--mixed-count N", Integer) { |v| options[:mixed_count] = v }
   o.on("--mixed-rate F", Float) { |v| options[:mixed_rate] = v }
   o.on("--poll-ms N", Integer) { |v| options[:poll_ms] = v }
+  o.on("--spin-kick-workers N", Integer, "SpinKick pool workers (requires batch size one)") { |v| options[:spin_kick_workers] = v }
   o.on("--concurrency N", Integer, "Sidekiq worker threads") { |v| options[:concurrency] = v }
   o.on("--redis-persistence MODE", "none, rdb, aof-everysec, aof-always") { |v| options[:redis_persistence] = v }
 end
@@ -67,6 +69,9 @@ abort "counts and concurrency must be positive" unless %i[concurrency rounds dra
 abort "invalid warmup or mixed rate" unless [0, 1].include?(options[:warmup]) && options[:mixed_rate].positive?
 batch = Integer(ENV.fetch("SPIN_KICK_BATCH", "16"), 10)
 abort "SPIN_KICK_BATCH must be positive" unless batch.positive?
+abort "SpinKick pool requires batch size one" if options[:spin_kick_workers].positive? && batch != 1
+abort "invalid SpinKick worker count" if options[:spin_kick_workers].negative?
+ENV["SPIN_KICK_WORKERS"] = options[:spin_kick_workers].to_s
 ENV["SPIN_KICK_BATCH"] = batch.to_s
 ENV["SIDEKIQ_CONCURRENCY"] = options[:concurrency].to_s
 out_root = File.join(RESULTS_ROOT, label, "jobs")
