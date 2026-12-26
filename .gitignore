@@ -1,2 +1,6 @@
 .vps/
 .DS_Store
+jobs/build/
+jobs/ruby/.bundle/
+jobs/rust/target/
+

@@ -1,0 +1,149 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+# Regenerates Markdown comparison tables and profile breakdown from saved raw JSON results.
+# Usage: jobs/report <label>
+
+require "json"
+require_relative "lib/metrics"
+
+label = ARGV.fetch(0) { abort "usage: jobs/report <label>" }
+results_dir = File.expand_path("../results/#{label}/jobs", __dir__)
+abort "no results found at #{results_dir}" unless Dir.exist?(results_dir)
+
+manifest_path = File.join(results_dir, "manifest.json")
+manifest = File.exist?(manifest_path) ? JSON.parse(File.read(manifest_path)) : {}
+rounds = Dir[File.join(results_dir, "rounds", "*.json")].sort.map { |f| JSON.parse(File.read(f)) }
+
+def fmt_num(v, digits = 0)
+  return "–" if v.nil?
+
+  if digits == 0
+    v.round.to_s.gsub(/(?<=\d)(?=(\d{3})+$)/, ",")
+  else
+    format("%.#{digits}f", v)
+  end
+end
+
+def fmt_med_range(values, digits = 0)
+  clean = values.compact
+  return "–" if clean.empty?
+
+  med = JobsBench::Metrics.median(clean)
+  lo, hi = JobsBench::Metrics.range_pair(clean)
+  return fmt_num(med, digits) if clean.size == 1
+
+  "#{fmt_num(med, digits)} (#{fmt_num(lo, digits)}–#{fmt_num(hi, digits)})"
+end
+
+puts "# Jobs Benchmark Report: `#{label}`"
+puts
+if manifest["host"]
+  h = manifest["host"]
+  t = manifest["tools"] || {}
+  puts "- **Host:** #{h["os"]} (#{h["arch"]}, #{h["logical_cpus"]} CPUs, #{h["memory_gib"]} GiB)"
+  puts "- **Recorded:** #{manifest["recorded_at_utc"]}"
+  puts "- **Ruby:** #{t["ruby"]} (YJIT=#{t["yjit_enabled"]})"
+  puts "- **Spinel:** #{t["spinel"]}" if t["spinel"]
+  puts "- **Rust / Go:** #{t["rustc"]} / #{t["go"]}" if t["rustc"] || t["go"]
+  puts "- **Services:** Redis=#{t["redis"]}; Postgres=#{t["postgres"]}; SQLite=#{t["sqlite"]}"
+  puts
+end
+
+by_workload = rounds.group_by { |r| r["workload"] }
+
+# 1. Enqueue throughput
+if (enq = by_workload["enqueue"])
+  puts "## Enqueue throughput"
+  puts
+  puts "| System | Style | Count | Enqueues/s (median, range) | Peak RSS (MB) | Reconciled |"
+  puts "| --- | --- | ---: | ---: | ---: | --- |"
+  enq.group_by { |r| [r["system"], r["style"]] }.sort.each do |(sys, style), rows|
+    count = rows.first["count"]
+    rates = rows.map { |r| r.dig("metrics", "rate_per_sec") }
+    rss = rows.map { |r| r.dig("metrics", "peak_rss_mb") }
+    ok = rows.all? { |r| r.dig("reconciliation", "ok") != false }
+    puts "| #{sys} | #{style} | #{fmt_num(count)} | #{fmt_med_range(rates)} | #{fmt_med_range(rss, 1)} | #{ok ? "ok" : "FAIL"} |"
+  end
+  puts
+end
+
+# 2. Backlog drain (Speed + Efficiency + Profile)
+if (drain = by_workload["drain"])
+  puts "## Backlog drain (speed, efficiency, profile)"
+  puts
+  puts "| System | Jobs | Unique/s (median, range) | Jobs / CPU-s | Peak RSS (MB) | Handler ms | Storage ms | Missing / Dup |"
+  puts "| --- | ---: | ---: | ---: | ---: | ---: | ---: | --- |"
+  drain.group_by { |r| r["system"] }.sort.each do |sys, rows|
+    count = rows.first["count"]
+    rates = rows.map { |r| r.dig("metrics", "rate_per_sec") }
+    j_cpu = rows.map { |r| r.dig("metrics", "jobs_per_cpu_sec") }
+    rss = rows.map { |r| r.dig("metrics", "peak_rss_mb") }
+    h_ms = rows.map { |r| r.dig("metrics", "handler_ms") }
+    s_ms = rows.map { |r| r.dig("metrics", "storage_wait_ms") }
+    miss = rows.map { |r| r.dig("reconciliation", "missing").to_i }.max
+    dup = rows.map { |r| r.dig("reconciliation", "duplicate_executions").to_i }.max
+    puts "| #{sys} | #{fmt_num(count)} | #{fmt_med_range(rates)} | #{fmt_med_range(j_cpu)} | #{fmt_med_range(rss, 1)} | #{fmt_med_range(h_ms, 1)} | #{fmt_med_range(s_ms, 1)} | #{miss} / #{dup} |"
+  end
+  puts
+end
+
+# 3. Mixed production workload (Latency + Wake-up)
+if (mixed = by_workload["mixed"])
+  puts "## Mixed workload (end-to-end latency & idle wake-up)"
+  puts
+  puts "| System | Offered / Achieved (j/s) | Wake-up (ms) | p50 (ms) | p95 (ms) | p99 (ms) | Peak RSS (MB) | Missing / Dup |"
+  puts "| --- | --- | ---: | ---: | ---: | ---: | ---: | --- |"
+  mixed.group_by { |r| r["system"] }.sort.each do |sys, rows|
+    offered = rows.first.dig("metrics", "offered_rate")
+    achieved = JobsBench::Metrics.median(rows.map { |r| r.dig("metrics", "achieved_rate") })
+    wake = rows.map { |r| r.dig("metrics", "idle_wakeup_ms") }
+    p50 = rows.map { |r| r.dig("metrics", "p50_ms") }
+    p95 = rows.map { |r| r.dig("metrics", "p95_ms") }
+    p99 = rows.map { |r| r.dig("metrics", "p99_ms") }
+    rss = rows.map { |r| r.dig("metrics", "peak_rss_mb") }
+    miss = rows.map { |r| r.dig("reconciliation", "missing").to_i }.max
+    dup = rows.map { |r| r.dig("reconciliation", "duplicate_executions").to_i }.max
+    puts "| #{sys} | #{fmt_num(offered, 1)} / #{fmt_num(achieved, 1)} | #{fmt_med_range(wake, 1)} | #{fmt_med_range(p50, 1)} | #{fmt_med_range(p95, 1)} | #{fmt_med_range(p99, 1)} | #{fmt_med_range(rss, 1)} | #{miss} / #{dup} |"
+  end
+  puts
+end
+
+# 4. Fault injection & crash recovery
+if (fault = by_workload["fault"])
+  puts "## Fault & crash recovery"
+  puts
+  puts "| System | Accepted | Unique Completed | Failed | Missing | Duplicates (Suppressed) | Stale Ack Rejected | Recovery (ms) | Notes |"
+  puts "| --- | ---: | ---: | ---: | ---: | --- | --- | ---: | --- |"
+  fault.group_by { |r| r["system"] }.sort.each do |sys, rows|
+    r = rows.last
+    rec = r["reconciliation"] || {}
+    m = r["metrics"] || {}
+    puts "| #{sys} | #{rec["accepted"]} | #{rec["unique_completed"]} | #{rec["failed"]} | #{rec["missing"]} | #{rec["duplicate_executions"]} (#{rec["suppressed_duplicates"]}) | #{m["stale_rejected"]} | #{fmt_num(m["recovery_ms"], 1)} | #{r["reliability_note"]} |"
+  end
+  puts
+end
+
+# 5. Pairwise range-overlap check on drain throughput (inconclusive detector)
+if (drain = by_workload["drain"])
+  grouped = drain.group_by { |r| r["system"] }
+  if grouped.size >= 2
+    puts "## Range overlap check (drain throughput)"
+    puts
+    systems = grouped.keys.sort
+    overlaps = []
+    systems.combination(2) do |a, b|
+      ra = JobsBench::Metrics.range_pair(grouped[a].map { |r| r.dig("metrics", "rate_per_sec") })
+      rb = JobsBench::Metrics.range_pair(grouped[b].map { |r| r.dig("metrics", "rate_per_sec") })
+      if JobsBench::Metrics.ranges_overlap?(ra, rb)
+        overlaps << "- **Inconclusive (ranges overlap):** `#{a}` (#{fmt_num(ra[0])}–#{fmt_num(ra[1])}) vs `#{b}` (#{fmt_num(rb[0])}–#{fmt_num(rb[1])})"
+      end
+    end
+    if overlaps.empty?
+      puts "All system drain throughput ranges are separated across measured rounds."
+    else
+      overlaps.each { |line| puts line }
+    end
+    puts
+  end
+end

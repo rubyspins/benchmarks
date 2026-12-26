@@ -1,0 +1,30 @@
+{
+  "spin_jobs_baseline": {
+    "repo": "https://github.com/rubyspins/spin-jobs.git",
+    "ref": "v0.3.1",
+    "note": "Pinned released SpinJobs baseline"
+  },
+  "spinoff": {
+    "version": "0.14.0"
+  },
+  "ruby": {
+    "sidekiq": "8.1.8",
+    "redis": "5.4.1",
+    "redis_client": "0.32.0",
+    "faktory_worker_ruby": "2.2.0"
+  },
+  "rust": {
+    "apalis": "0.7.2",
+    "apalis_sql": "0.7.2",
+    "apalis_redis": "0.7.2"
+  },
+  "go": {
+    "river": "v0.21.0",
+    "asynq": "v0.25.1"
+  },
+  "services": {
+    "redis": "8.12",
+    "postgres": "16",
+    "faktory_image": "contribsys/faktory:latest"
+  }
+}
