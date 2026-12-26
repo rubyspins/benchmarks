@@ -1,0 +1,24 @@
+{
+  "system": "spin-jobs-v0.3-sqlite-native",
+  "workload": "enqueue",
+  "style": "single",
+  "round": 1,
+  "count": 2000,
+  "placement": "local-file",
+  "persistence": "wal+normal",
+  "metrics": {
+    "mode": "enqueue",
+    "style": "single",
+    "count": 2000,
+    "elapsed_ms": 1078.991,
+    "rate_per_sec": 1853.58,
+    "peak_rss_mb": 11.41,
+    "stack_cpu_s": 0.73,
+    "wall_s": 1.0998
+  },
+  "reconciliation": {
+    "ok": true,
+    "accepted": 2000,
+    "missing": 0
+  }
+}

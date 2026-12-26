@@ -14,13 +14,14 @@
     "faktory_worker_ruby": "2.2.0"
   },
   "rust": {
-    "apalis": "0.7.2",
-    "apalis_sql": "0.7.2",
-    "apalis_redis": "0.7.2"
+    "apalis": "1.5.0",
+    "apalis_sqlite": "1.4.0",
+    "apalis_postgres": "1.3.0",
+    "apalis_redis": "1.5.0"
   },
   "go": {
-    "river": "v0.21.0",
-    "asynq": "v0.25.1"
+    "river": "v0.51.3",
+    "asynq": "v0.26.0"
   },
   "services": {
     "redis": "8.12",

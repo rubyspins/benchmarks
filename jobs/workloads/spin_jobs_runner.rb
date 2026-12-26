@@ -21,7 +21,11 @@ def open_db(spec)
   if spec.start_with?("postgres://") || spec.start_with?("postgresql://")
     Spinoff.postgres(spec)
   else
-    Spinoff.sqlite(spec)
+    db = Spinoff.sqlite(spec)
+    db.run("PRAGMA journal_mode=WAL")
+    db.run("PRAGMA busy_timeout=5000")
+    db.run("PRAGMA synchronous=NORMAL")
+    db
   end
 end
 
@@ -294,7 +298,15 @@ elsif mode == "produce_mixed"
   rate = (ARGV[4] || "50").to_f
   acc_io = File.open(File.join(out_dir, "accepted.txt"), "w")
   # Single wake-up probe job first
-  queue.enqueue("wake-0", "mixed", "notify|#{real_ms}")
+  enq_ok = false
+  until enq_ok
+    begin
+      queue.enqueue("wake-0", "mixed", "notify|#{real_ms}")
+      enq_ok = true
+    rescue Spinoff::DatabaseBusy
+      sleep 0.005
+    end
+  end
   acc_io.puts("wake-0")
   acc_io.flush
   sleep 0.15
@@ -308,7 +320,15 @@ elsif mode == "produce_mixed"
     sleep(rem) if rem > 0.001
     kind = (i % 5 == 0) ? "preview" : "notify"
     key = "mix-#{i}"
-    queue.enqueue(key, "mixed", "#{kind}|#{real_ms}")
+    done_enq = false
+    until done_enq
+      begin
+        queue.enqueue(key, "mixed", "#{kind}|#{real_ms}")
+        done_enq = true
+      rescue Spinoff::DatabaseBusy
+        sleep 0.005
+      end
+    end
     acc_io.puts(key)
     i += 1
   end

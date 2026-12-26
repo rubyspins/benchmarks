@@ -111,14 +111,12 @@ class BenchMixedJob
   end
 end
 
-def start_embedded_sidekiq(redis_url, concurrency:)
-  Sidekiq.configure_embed do |config|
+def start_embedded_sidekiq(_redis_url, concurrency:)
+  embed = Sidekiq.configure_embed do |config|
     config.queues = %w[default]
     config.concurrency = concurrency
-    config.redis = { url: redis_url, size: concurrency + 4 }
     config.logger.level = Logger::WARN
   end
-  embed = Sidekiq.configure_embed {}
   embed.run
   embed
 end

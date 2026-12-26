@@ -1,0 +1,38 @@
+{
+  "system": "apalis-redis",
+  "workload": "drain",
+  "round": 3,
+  "count": 1000,
+  "concurrency": 1,
+  "placement": "local-loopback",
+  "persistence": "aof-everysec",
+  "metrics": {
+    "mode": "drain",
+    "count": 1000,
+    "completed": 1000,
+    "enqueue_ms": 172.1,
+    "elapsed_ms": 75.502,
+    "rate_per_sec": 13244.68,
+    "handler_ms": 0.0,
+    "storage_wait_ms": 75.502,
+    "peak_rss_mb": 13.36,
+    "stack_cpu_s": 0.09,
+    "wall_s": 0.2567,
+    "jobs_per_cpu_sec": 11111.11
+  },
+  "reconciliation": {
+    "ok": true,
+    "accepted": 1000,
+    "unique_completed": 1000,
+    "total_completions": 1000,
+    "duplicate_executions": 0,
+    "duplicate_ids_sample": [],
+    "failed": 0,
+    "outstanding": 0,
+    "missing": 0,
+    "missing_ids_sample": [],
+    "unexpected": 0,
+    "unexpected_ids_sample": [],
+    "suppressed_duplicates": 0
+  }
+}

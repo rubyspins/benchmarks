@@ -40,18 +40,14 @@ when "enqueue"
   if style == "single"
     count.times do |i|
       key = "job-#{i}"
-      client.push("jid" => "j#{i}", "jobtype" => "BenchNoop", "args" => [key], "queue" => "default")
+      client.push("jid" => format("bench%012d", i), "jobtype" => "BenchNoop", "args" => [key], "queue" => "default")
       acc_io.puts(key)
     end
   else
-    batch = 500
-    i = 0
-    while i < count
-      stop = [i + batch, count].min
-      jobs = (i...stop).map { |j| { "jid" => "j#{j}", "jobtype" => "BenchNoop", "args" => ["job-#{j}"], "queue" => "default" } }
-      client.push_bulk(jobs)
-      (i...stop).each { |j| acc_io.puts("job-#{j}") }
-      i = stop
+    count.times do |j|
+      key = "job-#{j}"
+      client.push("jid" => format("bench%012d", j), "jobtype" => "BenchNoop", "args" => [key], "queue" => "default")
+      acc_io.puts(key)
     end
   end
   elapsed_us = mono_us - t0
@@ -70,14 +66,10 @@ when "drain"
   client = Faktory::Client.new(url: faktory_url)
   acc_io = File.open(File.join(out_dir, "accepted.txt"), "w")
   t_enq0 = mono_us
-  batch = 500
-  i = 0
-  while i < count
-    stop = [i + batch, count].min
-    jobs = (i...stop).map { |j| { "jid" => "j#{j}", "jobtype" => "BenchNoop", "args" => ["job-#{j}"], "queue" => "default" } }
-    client.push_bulk(jobs)
-    (i...stop).each { |j| acc_io.puts("job-#{j}") }
-    i = stop
+  count.times do |j|
+    key = "job-#{j}"
+    client.push("jid" => format("bench%012d", j), "jobtype" => "BenchNoop", "args" => [key], "queue" => "default")
+    acc_io.puts(key)
   end
   enq_us = mono_us - t_enq0
   acc_io.close

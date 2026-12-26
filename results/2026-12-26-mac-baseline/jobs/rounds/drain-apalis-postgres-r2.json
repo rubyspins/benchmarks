@@ -1,0 +1,38 @@
+{
+  "system": "apalis-postgres",
+  "workload": "drain",
+  "round": 2,
+  "count": 1000,
+  "concurrency": 1,
+  "placement": "local-loopback",
+  "persistence": "wal+sync_commit=on",
+  "metrics": {
+    "mode": "drain",
+    "count": 1000,
+    "completed": 1000,
+    "enqueue_ms": 1659.112,
+    "elapsed_ms": 616.51,
+    "rate_per_sec": 1622.03,
+    "handler_ms": 0.127,
+    "storage_wait_ms": 616.383,
+    "peak_rss_mb": 35.61,
+    "stack_cpu_s": 0.32,
+    "wall_s": 2.4921,
+    "jobs_per_cpu_sec": 3125.0
+  },
+  "reconciliation": {
+    "ok": true,
+    "accepted": 1000,
+    "unique_completed": 1000,
+    "total_completions": 1000,
+    "duplicate_executions": 0,
+    "duplicate_ids_sample": [],
+    "failed": 0,
+    "outstanding": 0,
+    "missing": 0,
+    "missing_ids_sample": [],
+    "unexpected": 0,
+    "unexpected_ids_sample": [],
+    "suppressed_duplicates": 0
+  }
+}

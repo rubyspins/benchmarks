@@ -1,0 +1,24 @@
+{
+  "system": "faktory-ruby",
+  "workload": "enqueue",
+  "style": "single",
+  "round": 3,
+  "count": 2000,
+  "placement": "docker-vm-loopback",
+  "persistence": "rocksdb-default",
+  "metrics": {
+    "mode": "enqueue",
+    "style": "single",
+    "count": 2000,
+    "elapsed_ms": 1036.549,
+    "rate_per_sec": 1929.48,
+    "peak_rss_mb": 51.69,
+    "stack_cpu_s": 0.32,
+    "wall_s": 1.2818
+  },
+  "reconciliation": {
+    "ok": true,
+    "accepted": 2000,
+    "missing": 0
+  }
+}

@@ -1,0 +1,33 @@
+{
+  "system": "spin-jobs-v0.3-sqlite-cruby",
+  "workload": "fault",
+  "round": 1,
+  "placement": "local-file",
+  "persistence": "wal+normal",
+  "reliability_note": "at-least-once lease recovery",
+  "metrics": {
+    "mode": "fault",
+    "stale_rejected": true,
+    "recovery_ms": 0.166,
+    "peak_rss_mb": 21.08,
+    "stack_cpu_s": 0.12,
+    "wall_s": 0.3754
+  },
+  "reconciliation": {
+    "ok": true,
+    "accepted": 10,
+    "unique_completed": 9,
+    "total_completions": 10,
+    "duplicate_executions": 1,
+    "duplicate_ids_sample": [
+      "f-retry"
+    ],
+    "failed": 1,
+    "outstanding": 0,
+    "missing": 0,
+    "missing_ids_sample": [],
+    "unexpected": 0,
+    "unexpected_ids_sample": [],
+    "suppressed_duplicates": 1
+  }
+}

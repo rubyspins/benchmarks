@@ -1,0 +1,24 @@
+{
+  "system": "spin-jobs-v0.3-pg-native",
+  "workload": "enqueue",
+  "style": "single",
+  "round": 1,
+  "count": 2000,
+  "placement": "local-loopback",
+  "persistence": "wal+sync_commit=on",
+  "metrics": {
+    "mode": "enqueue",
+    "style": "single",
+    "count": 2000,
+    "elapsed_ms": 4531.501,
+    "rate_per_sec": 441.35,
+    "peak_rss_mb": 40.69,
+    "stack_cpu_s": 0.18,
+    "wall_s": 4.6562
+  },
+  "reconciliation": {
+    "ok": true,
+    "accepted": 2000,
+    "missing": 0
+  }
+}

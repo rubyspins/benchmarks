@@ -1,0 +1,39 @@
+{
+  "system": "sidekiq-oss-redis",
+  "workload": "drain",
+  "round": 2,
+  "count": 1000,
+  "concurrency": 1,
+  "placement": "local-loopback",
+  "persistence": "aof-everysec",
+  "metrics": {
+    "mode": "drain",
+    "count": 1000,
+    "completed": 1000,
+    "concurrency": 5,
+    "enqueue_ms": 8.43,
+    "elapsed_ms": 217.783,
+    "rate_per_sec": 4591.73,
+    "handler_ms": 0.791,
+    "storage_wait_ms": 216.992,
+    "peak_rss_mb": 48.28,
+    "stack_cpu_s": 0.36,
+    "wall_s": 2.449,
+    "jobs_per_cpu_sec": 2777.78
+  },
+  "reconciliation": {
+    "ok": true,
+    "accepted": 1000,
+    "unique_completed": 1000,
+    "total_completions": 1000,
+    "duplicate_executions": 0,
+    "duplicate_ids_sample": [],
+    "failed": 0,
+    "outstanding": 0,
+    "missing": 0,
+    "missing_ids_sample": [],
+    "unexpected": 0,
+    "unexpected_ids_sample": [],
+    "suppressed_duplicates": 0
+  }
+}

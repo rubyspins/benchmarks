@@ -3,6 +3,7 @@
 require "fileutils"
 require "open3"
 require "socket"
+require "timeout"
 require "tmpdir"
 
 module JobsBench
@@ -108,12 +109,18 @@ module JobsBench
 
       def stop
         if @pid
-          Process.kill("TERM", @pid) rescue nil
+          pg_ctl = File.join(Services.pg_bin_dir, "pg_ctl")
+          Open3.capture3(pg_ctl, "-D", @data_dir, "-m", "fast", "stop") if Dir.exist?(@data_dir)
           begin
             Timeout.timeout(5) { Process.wait(@pid) }
           rescue StandardError
-            Process.kill("KILL", @pid) rescue nil
-            Process.wait(@pid) rescue nil
+            Process.kill("INT", @pid) rescue nil
+            begin
+              Timeout.timeout(2) { Process.wait(@pid) }
+            rescue StandardError
+              Process.kill("KILL", @pid) rescue nil
+              Process.wait(@pid) rescue nil
+            end
           end
           @pid = nil
         end
@@ -214,21 +221,27 @@ module JobsBench
         out, err, st = Open3.capture3(
           "docker", "run", "-d", "--rm",
           "-p", "127.0.0.1:#{@port}:7419",
-          @image, "/faktory", "-b", ":7419", "-e", "production"
+          @image, "/faktory", "-b", ":7419", "-e", "development"
         )
         raise "faktory docker start failed: #{err}#{out}" unless st.success?
 
         @container_id = out.strip
+        ready = false
         60.times do
           begin
             s = TCPSocket.new("127.0.0.1", @port)
             banner = s.gets
             s.close
-            break if banner&.start_with?("+HI")
+            if banner&.start_with?("+HI")
+              ready = true
+              break
+            end
           rescue StandardError
-            sleep 0.1
+            nil
           end
+          sleep 0.1
         end
+        raise "faktory did not become ready on port #{@port}" unless ready
         self
       end
 

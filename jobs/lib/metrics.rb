@@ -107,7 +107,7 @@ module JobsBench
     class StackMonitor
       attr_reader :peak_rss_mb, :last_cpu_s
 
-      def initialize(interval_s: 0.1, &pid_provider)
+      def initialize(interval_s: 0.3, &pid_provider)
         @interval_s = interval_s
         @pid_provider = pid_provider
         @peak_rss_mb = 0.0
@@ -156,8 +156,10 @@ module JobsBench
       end
 
       def sample_once
-        pids = Metrics.process_tree(@pid_provider.call)
-        rows = read_per_pid(pids)
+        roots = @pid_provider.call.compact.map(&:to_i).select { |p| p > 0 }.uniq
+        return if roots.empty?
+
+        rows = read_per_pid(roots)
         rss = 0.0
         rows.each do |pid, info|
           rss += info[:rss_mb]

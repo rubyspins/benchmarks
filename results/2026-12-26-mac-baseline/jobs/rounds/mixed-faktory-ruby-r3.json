@@ -1,0 +1,14 @@
+{
+  "system": "faktory-ruby",
+  "workload": "mixed",
+  "style": null,
+  "round": 3,
+  "status": "unsupported",
+  "reason": "scenario mixed not implemented for faktory-ruby in harness",
+  "metrics": {},
+  "reconciliation": {
+    "ok": true,
+    "missing": 0,
+    "duplicate_executions": 0
+  }
+}

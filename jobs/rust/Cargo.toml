@@ -1,0 +1,16 @@
+[package]
+name = "apalis-bench"
+version = "0.1.0"
+edition = "2021"
+
+[dependencies]
+apalis = "1.5.0"
+apalis-sqlite = "1.4.0"
+apalis-postgres = "1.3.0"
+apalis-redis = "1.5.0"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tokio = { version = "1", features = ["full"] }
+futures = "0.3"
+sha2 = "0.10"
+hex = "0.4"

@@ -1,0 +1,14 @@
+{
+  "system": "faktory-ruby",
+  "workload": "fault",
+  "style": null,
+  "round": 1,
+  "status": "unsupported",
+  "reason": "scenario fault not implemented for faktory-ruby in harness",
+  "metrics": {},
+  "reconciliation": {
+    "ok": true,
+    "missing": 0,
+    "duplicate_executions": 0
+  }
+}

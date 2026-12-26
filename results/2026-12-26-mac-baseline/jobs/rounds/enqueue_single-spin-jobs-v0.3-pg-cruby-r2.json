@@ -1,0 +1,24 @@
+{
+  "system": "spin-jobs-v0.3-pg-cruby",
+  "workload": "enqueue",
+  "style": "single",
+  "round": 2,
+  "count": 2000,
+  "placement": "local-loopback",
+  "persistence": "wal+sync_commit=on",
+  "metrics": {
+    "mode": "enqueue",
+    "style": "single",
+    "count": 2000,
+    "elapsed_ms": 1002.887,
+    "rate_per_sec": 1994.24,
+    "peak_rss_mb": 52.55,
+    "stack_cpu_s": 0.32,
+    "wall_s": 1.2884
+  },
+  "reconciliation": {
+    "ok": true,
+    "accepted": 2000,
+    "missing": 0
+  }
+}

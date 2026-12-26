@@ -59,6 +59,10 @@ if (enq = by_workload["enqueue"])
   puts "| System | Style | Count | Enqueues/s (median, range) | Peak RSS (MB) | Reconciled |"
   puts "| --- | --- | ---: | ---: | ---: | --- |"
   enq.group_by { |r| [r["system"], r["style"]] }.sort.each do |(sys, style), rows|
+    if rows.all? { |r| r["status"] == "unsupported" }
+      puts "| #{sys} | #{style} | – | unsupported | – | n/a |"
+      next
+    end
     count = rows.first["count"]
     rates = rows.map { |r| r.dig("metrics", "rate_per_sec") }
     rss = rows.map { |r| r.dig("metrics", "peak_rss_mb") }
@@ -75,6 +79,10 @@ if (drain = by_workload["drain"])
   puts "| System | Jobs | Unique/s (median, range) | Jobs / CPU-s | Peak RSS (MB) | Handler ms | Storage ms | Missing / Dup |"
   puts "| --- | ---: | ---: | ---: | ---: | ---: | ---: | --- |"
   drain.group_by { |r| r["system"] }.sort.each do |sys, rows|
+    if rows.all? { |r| r["status"] == "unsupported" }
+      puts "| #{sys} | – | unsupported | – | – | – | – | – |"
+      next
+    end
     count = rows.first["count"]
     rates = rows.map { |r| r.dig("metrics", "rate_per_sec") }
     j_cpu = rows.map { |r| r.dig("metrics", "jobs_per_cpu_sec") }
@@ -95,6 +103,10 @@ if (mixed = by_workload["mixed"])
   puts "| System | Offered / Achieved (j/s) | Wake-up (ms) | p50 (ms) | p95 (ms) | p99 (ms) | Peak RSS (MB) | Missing / Dup |"
   puts "| --- | --- | ---: | ---: | ---: | ---: | ---: | --- |"
   mixed.group_by { |r| r["system"] }.sort.each do |sys, rows|
+    if rows.all? { |r| r["status"] == "unsupported" }
+      puts "| #{sys} | unsupported | – | – | – | – | – | – |"
+      next
+    end
     offered = rows.first.dig("metrics", "offered_rate")
     achieved = JobsBench::Metrics.median(rows.map { |r| r.dig("metrics", "achieved_rate") })
     wake = rows.map { |r| r.dig("metrics", "idle_wakeup_ms") }
@@ -117,6 +129,10 @@ if (fault = by_workload["fault"])
   puts "| --- | ---: | ---: | ---: | ---: | --- | --- | ---: | --- |"
   fault.group_by { |r| r["system"] }.sort.each do |sys, rows|
     r = rows.last
+    if r["status"] == "unsupported"
+      puts "| #{sys} | – | – | – | – | – | – | – | unsupported (#{r["reason"]}) |"
+      next
+    end
     rec = r["reconciliation"] || {}
     m = r["metrics"] || {}
     puts "| #{sys} | #{rec["accepted"]} | #{rec["unique_completed"]} | #{rec["failed"]} | #{rec["missing"]} | #{rec["duplicate_executions"]} (#{rec["suppressed_duplicates"]}) | #{m["stale_rejected"]} | #{fmt_num(m["recovery_ms"], 1)} | #{r["reliability_note"]} |"

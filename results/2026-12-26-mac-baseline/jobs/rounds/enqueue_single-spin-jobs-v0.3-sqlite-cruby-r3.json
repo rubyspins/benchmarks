@@ -1,0 +1,24 @@
+{
+  "system": "spin-jobs-v0.3-sqlite-cruby",
+  "workload": "enqueue",
+  "style": "single",
+  "round": 3,
+  "count": 2000,
+  "placement": "local-file",
+  "persistence": "wal+normal",
+  "metrics": {
+    "mode": "enqueue",
+    "style": "single",
+    "count": 2000,
+    "elapsed_ms": 741.858,
+    "rate_per_sec": 2695.93,
+    "peak_rss_mb": 25.3,
+    "stack_cpu_s": 0.56,
+    "wall_s": 0.8654
+  },
+  "reconciliation": {
+    "ok": true,
+    "accepted": 2000,
+    "missing": 0
+  }
+}

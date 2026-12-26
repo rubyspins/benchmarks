@@ -1,0 +1,24 @@
+{
+  "system": "apalis-postgres",
+  "workload": "enqueue",
+  "style": "bulk",
+  "round": 3,
+  "count": 5000,
+  "placement": "local-loopback",
+  "persistence": "wal+sync_commit=on",
+  "metrics": {
+    "mode": "enqueue",
+    "style": "bulk",
+    "count": 5000,
+    "elapsed_ms": 807.596,
+    "rate_per_sec": 6191.21,
+    "peak_rss_mb": 34.27,
+    "stack_cpu_s": 0.31,
+    "wall_s": 0.8594
+  },
+  "reconciliation": {
+    "ok": true,
+    "accepted": 5000,
+    "missing": 0
+  }
+}

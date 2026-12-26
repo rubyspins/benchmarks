@@ -1,0 +1,14 @@
+{
+  "system": "apalis-postgres",
+  "workload": "mixed",
+  "style": null,
+  "round": 1,
+  "status": "unsupported",
+  "reason": "scenario mixed not implemented for apalis-postgres in harness",
+  "metrics": {},
+  "reconciliation": {
+    "ok": true,
+    "missing": 0,
+    "duplicate_executions": 0
+  }
+}

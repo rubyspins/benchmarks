@@ -1,0 +1,24 @@
+{
+  "system": "river-sqlite",
+  "workload": "enqueue",
+  "style": "single",
+  "round": 1,
+  "count": 2000,
+  "placement": "local-file",
+  "persistence": "wal+normal",
+  "metrics": {
+    "mode": "enqueue",
+    "style": "single",
+    "count": 2000,
+    "elapsed_ms": 778.052,
+    "rate_per_sec": 2570.52,
+    "peak_rss_mb": 36.77,
+    "stack_cpu_s": 0.52,
+    "wall_s": 0.8143
+  },
+  "reconciliation": {
+    "ok": true,
+    "accepted": 2000,
+    "missing": 0
+  }
+}

@@ -1,0 +1,38 @@
+{
+  "system": "river-sqlite",
+  "workload": "drain",
+  "round": 2,
+  "count": 1000,
+  "concurrency": 1,
+  "placement": "local-file",
+  "persistence": "wal+normal",
+  "metrics": {
+    "mode": "drain",
+    "count": 1000,
+    "completed": 1000,
+    "enqueue_ms": 51.106,
+    "elapsed_ms": 10082.122,
+    "rate_per_sec": 99.19,
+    "handler_ms": 0.119,
+    "storage_wait_ms": 10082.003,
+    "peak_rss_mb": 37.31,
+    "stack_cpu_s": 0.66,
+    "wall_s": 10.1655,
+    "jobs_per_cpu_sec": 1515.15
+  },
+  "reconciliation": {
+    "ok": true,
+    "accepted": 1000,
+    "unique_completed": 1000,
+    "total_completions": 1000,
+    "duplicate_executions": 0,
+    "duplicate_ids_sample": [],
+    "failed": 0,
+    "outstanding": 0,
+    "missing": 0,
+    "missing_ids_sample": [],
+    "unexpected": 0,
+    "unexpected_ids_sample": [],
+    "suppressed_duplicates": 0
+  }
+}

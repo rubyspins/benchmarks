@@ -1,0 +1,38 @@
+{
+  "system": "apalis-sqlite",
+  "workload": "drain",
+  "round": 2,
+  "count": 1000,
+  "concurrency": 1,
+  "placement": "local-file",
+  "persistence": "wal+normal",
+  "metrics": {
+    "mode": "drain",
+    "count": 1000,
+    "completed": 1000,
+    "enqueue_ms": 1078.092,
+    "elapsed_ms": 803.166,
+    "rate_per_sec": 1245.07,
+    "handler_ms": 0.04,
+    "storage_wait_ms": 803.126,
+    "peak_rss_mb": 16.31,
+    "stack_cpu_s": 0.83,
+    "wall_s": 2.0076,
+    "jobs_per_cpu_sec": 1204.82
+  },
+  "reconciliation": {
+    "ok": true,
+    "accepted": 1000,
+    "unique_completed": 1000,
+    "total_completions": 1000,
+    "duplicate_executions": 0,
+    "duplicate_ids_sample": [],
+    "failed": 0,
+    "outstanding": 0,
+    "missing": 0,
+    "missing_ids_sample": [],
+    "unexpected": 0,
+    "unexpected_ids_sample": [],
+    "suppressed_duplicates": 0
+  }
+}
