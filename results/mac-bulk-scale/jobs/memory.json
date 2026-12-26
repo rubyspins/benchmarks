@@ -1,0 +1,23 @@
+[
+  {
+    "system": "before",
+    "depth": 1000000,
+    "empty_bytes": 995232,
+    "loaded_bytes": 160454992,
+    "bytes_per_job": 159.46
+  },
+  {
+    "system": "after",
+    "depth": 1000000,
+    "empty_bytes": 995232,
+    "loaded_bytes": 148398992,
+    "bytes_per_job": 147.4
+  },
+  {
+    "system": "sidekiq",
+    "depth": 1000000,
+    "empty_bytes": 995232,
+    "loaded_bytes": 169304496,
+    "bytes_per_job": 168.31
+  }
+]

@@ -146,10 +146,10 @@ SPINOFF_LIB = find_spinoff_lib
 SPINEL_BIN = find_spinel_bin
 BASELINE_LIB = File.join(BUILD_DIR, "spin-jobs-baseline/lib")
 CANDIDATE_LIB = ENV.fetch("SPIN_JOBS_LIB", File.expand_path("../../.worktrees/spin-jobs-perf/lib", JOBS_DIR))
-SPIN_KICK_LIB = File.expand_path("../../spin-kick/lib", JOBS_DIR)
+SPIN_KICK_LIB = ENV.fetch("SPIN_KICK_LIB", File.expand_path("../../spin-kick/lib", JOBS_DIR))
 BASELINE_NATIVE = File.join(BUILD_DIR, "spin_jobs_baseline_native")
 CANDIDATE_NATIVE = File.join(BUILD_DIR, "spin_jobs_candidate_native")
-SPIN_KICK_NATIVE = File.join(BUILD_DIR, "spin_kick_native")
+SPIN_KICK_NATIVE = ENV.fetch("SPIN_KICK_NATIVE", File.join(BUILD_DIR, "spin_kick_native"))
 GO_RUNNER = File.join(BUILD_DIR, "go_jobs_runner")
 RUST_RUNNER = File.join(JOBS_DIR, "rust/target/release/apalis-bench")
 

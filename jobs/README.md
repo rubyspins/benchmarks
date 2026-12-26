@@ -15,6 +15,40 @@ ruby jobs/test/reconcile_test.rb
 
 Use a fresh label per run. Each results directory contains the configuration, tool versions and raw rounds. Use `--suite full` for all systems. Unsupported workloads are marked explicitly. Apalis Redis is excluded from large drains after a 10,000-job stall.
 
+## Redis 8 bulk enqueue and backlog memory
+
+Use Redis 8.12.2 with AOF and fsync every second. Compare SpinKick `3e56490`
+and `612a0c9` on the same host. Set `SPIN_KICK_LIB` and `SPIN_KICK_NATIVE`
+to each revision's library and native runner. Use a fresh label for each run.
+
+```sh
+jobs/run bulk --suite compare --systems spin-kick-native,sidekiq-oss-redis,spin-kick-cruby --workloads enqueue_bulk --rounds 3 --warmup 1 --enqueue-count 100000
+jobs/redis_memory 1000000 /path/to/before/lib /path/to/after/lib
+```
+
+The workload uses unique input keys with SpinKick's default 24-hour
+deduplication. Sidekiq OSS uses its standard bulk API. The memory probe
+subtracts idle Redis allocation at a verified depth of one million jobs.
+Its byte counts exclude worker memory and vary by allocator.
+
+| Metric | Native before | Native after | Sidekiq OSS |
+| --- | ---: | ---: | ---: |
+| Linux bulk enqueues/s (100k, median of 3) | 190,527 | 248,660 | 217,652 |
+| Linux Redis bytes per queued job (1M) | 151.64 | 131.12 | 168.15 |
+| macOS bulk enqueues/s (100k, median of 3) | 153,943 | 234,070 | 244,021 |
+| macOS Redis bytes per queued job (1M) | 159.46 | 147.40 | 168.31 |
+
+In one Linux scale run, native SpinKick enqueued 209,793 jobs/s at 241 MiB
+estimated RSS, versus Sidekiq's 218,584 jobs/s at 386 MiB. With a 500,000-job
+backlog, SpinKick drained 12,883 jobs/s at 168 MiB and Sidekiq drained 16,072
+jobs/s at 210 MiB. Both drained every job. The worker-kill test observed zero
+missing completions for SpinKick and two for Sidekiq OSS.
+
+| Host | Before | After | Scale, memory and worker crashes |
+| --- | --- | --- | --- |
+| Linux (8 vCPUs) | [Report](../results/linux-bulk-before/jobs/REPORT.md) | [Report](../results/linux-bulk-after/jobs/REPORT.md) | [Report](../results/linux-bulk-scale/jobs/REPORT.md), [memory](../results/linux-bulk-scale/jobs/memory.json) |
+| macOS | [Report](../results/mac-bulk-before/jobs/REPORT.md) | [Report](../results/mac-bulk-after/jobs/REPORT.md) | [Report](../results/mac-bulk-scale/jobs/REPORT.md), [memory](../results/mac-bulk-scale/jobs/memory.json) |
+
 ## SpinKick single-job comparison
 
 On the same Linux server, rebuild the native runner with SpinKick `8ce7385`

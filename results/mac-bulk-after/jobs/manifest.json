@@ -1,0 +1,77 @@
+{
+  "label": "mac-bulk-after",
+  "suite": "compare",
+  "recorded_at_utc": "2026-12-26T12:17:33Z",
+  "host": {
+    "os": "macOS 15.8.1",
+    "arch": "arm64",
+    "cpu_model": "Apple M1 Max",
+    "logical_cpus": 10,
+    "memory_gib": 64.0
+  },
+  "tools": {
+    "ruby": "ruby 4.0.10 (2026-11-19 revision a704b7cd95) +YJIT +PRISM [arm64-darwin24]",
+    "yjit_available": true,
+    "yjit_enabled": true,
+    "spinel": "spinel 2026.12.22.1 (955e161b4b) [apple clang 17.0.0 (cc)]",
+    "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25) (Homebrew)",
+    "go": "go version go1.27.1 darwin/arm64",
+    "redis": "Redis server v=8.12.2 sha=00000000:1 malloc=libc bits=64 build=655009078d4f6ff5",
+    "postgres": "postgres (PostgreSQL) 16.16 (Homebrew)",
+    "sqlite": "3.43.2 2023-10-10 13:08:14 1b37c146ee9ebb7acd0160c0ab1fd11017a419fa8a3187386ed8cb32b709aapl (64-bit)"
+  },
+  "pinned_versions": {
+    "spin_jobs_baseline": {
+      "repo": "https://github.com/rubyspins/spin-jobs.git",
+      "ref": "v0.3.1",
+      "note": "Pinned released SpinJobs baseline"
+    },
+    "spinoff": {
+      "version": "0.14.0"
+    },
+    "ruby": {
+      "sidekiq": "8.1.8",
+      "redis": "5.4.1",
+      "redis_client": "0.32.0",
+      "faktory_worker_ruby": "2.2.0"
+    },
+    "rust": {
+      "apalis": "1.5.0",
+      "apalis_sqlite": "1.4.0",
+      "apalis_postgres": "1.3.0",
+      "apalis_redis": "1.5.0"
+    },
+    "go": {
+      "river": "v0.51.3",
+      "asynq": "v0.26.0"
+    },
+    "services": {
+      "redis": "8.12",
+      "postgres": "16",
+      "faktory_image": "contribsys/faktory:latest"
+    }
+  },
+  "run_config": {
+    "suite": "compare",
+    "systems": [
+      "spin-kick-native",
+      "sidekiq-oss-redis",
+      "spin-kick-cruby"
+    ],
+    "rounds": 3,
+    "warmup": 1,
+    "drain_count": 500,
+    "enqueue_count": 100000,
+    "mixed_count": 40,
+    "mixed_rate": 40.0,
+    "poll_ms": 20,
+    "concurrency": 5,
+    "redis_persistence": "aof-everysec",
+    "pg_sync_commit": "on",
+    "workloads": [
+      "enqueue_bulk"
+    ],
+    "stack_cpus": null,
+    "spin_kick_batch": 1
+  }
+}
