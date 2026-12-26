@@ -224,16 +224,21 @@ elsif mode == "drain"
 
   comp_io = File.open(File.join(out_dir, "completions.txt"), "w")
   handler = NoopHandler.new(comp_io)
+  worker = SpinKick::Worker.new(queue, SpinKick::Registry.new.register("noop", handler))
   t0 = mono_us
-  loop do
-    claimed = queue.claim_batch(batch_size, 60_000)
-    break if claimed.empty?
-    k = 0
-    while k < claimed.length
-      handler.perform(claimed[k])
-      k += 1
+  if batch_size == 1
+    worker.drain(count)
+  else
+    loop do
+      claimed = queue.claim_batch(batch_size, 60_000)
+      break if claimed.empty?
+      k = 0
+      while k < claimed.length
+        handler.perform(claimed[k])
+        k += 1
+      end
+      queue.finish_many(claimed)
     end
-    queue.finish_many(claimed)
   end
   elapsed_us = mono_us - t0
   comp_io.close

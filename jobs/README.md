@@ -15,14 +15,54 @@ ruby jobs/test/reconcile_test.rb
 
 Use a fresh label per run. Each results directory contains the configuration, tool versions and raw rounds. Use `--suite full` for all systems. Unsupported workloads are marked explicitly. Apalis Redis is excluded from large drains after a 10,000-job stall.
 
+## SpinKick single-job comparison
+
+On the same Linux server, rebuild the native runner with SpinKick `8ce7385`
+([before](../results/linux-worker-before/jobs/REPORT.md)) and `3e56490`
+([after](../results/linux-worker-after/jobs/REPORT.md)). Use a fresh label for each run.
+
+```sh
+SPIN_KICK_BATCH=1 jobs/run worker --suite compare --systems spin-kick-native,sidekiq-oss-redis,spin-kick-cruby --workloads drain,enqueue_bulk --rounds 3 --warmup 1 --drain-count 20000 --enqueue-count 100000
+jobs/redis_memory 1000000 /path/to/before/lib /path/to/after/lib
+```
+
+At one job per claim the runner uses `Worker#drain` with no event callback.
+Both revisions use the same handler, 60-second leases, 24-hour deduplication
+and Redis AOF with fsync every second. Sidekiq OSS uses its standard fetch
+and bulk push APIs. These are different delivery guarantees.
+
+| Median of three rounds | Native before | Native after | CRuby after | Sidekiq (5 threads, after) |
+| --- | ---: | ---: | ---: | ---: |
+| Jobs drained/s | 9,425 | 14,497 | 11,850 | 14,534 |
+| Bulk enqueues/s | 60,770 | 166,008 | 125,636 | 198,564 |
+| Bulk RSS estimate (MiB) | 58.3 | 48.2 | 54.3 | 68.8 |
+| Jobs per CPU second, including preload | 7,834 | 13,014 | 10,149 | 7,627 |
+
+Native and Sidekiq drain ranges overlap. Sidekiq varied between runs, including
+a median of 16,220 jobs/s during the baseline. In the single 500,000-job run,
+Sidekiq drained 17,027 jobs/s at 204 MiB estimated RSS and native SpinKick
+drained 13,993 jobs/s at 255 MiB. For additional controls see
+[one thread](../results/linux-worker-one/jobs/REPORT.md),
+[crashes and latency](../results/linux-worker-check/jobs/REPORT.md) and
+[one scale run](../results/linux-worker-scale/jobs/REPORT.md).
+With one thread each, native SpinKick and Sidekiq drained 14,573 and
+14,462 jobs/s respectively. Those ranges also overlap.
+
+The [memory probe](../results/linux-worker-scale/jobs/memory.json) uses
+`redis-cli INFO memory` to subtract empty-server allocation from loaded
+allocation after verifying the ready list depth. At one million pending jobs,
+SpinKick fell from 295 to 230 bytes/job (22% less). Sidekiq used 168 bytes/job
+with its standard bulk API, which has no keyed deduplication. This excludes
+worker RSS.
+
 ## Reading the results
 
-- Drain measures a preloaded backlog. SpinKick uses one consumer and defaults **in this benchmark** to 16 claims per batch. The production pool defaults to one. Sidekiq uses five threads by default and starts timing after worker readiness. Enqueue checks accepted IDs only.
+- Drain measures a preloaded backlog. SpinKick uses one consumer and defaults **in this benchmark** to 16 jobs per claim. The production pool defaults to one. Sidekiq uses five threads by default and starts timing after worker readiness. Enqueue checks accepted IDs only.
 - Drain and mixed runs require one completion per accepted ID. Fault runs kill workers before and after a side effect. The handler suppresses repeated effects. Missing completions alone cannot tell you whether an effect happened.
 - CPU includes startup and preload. Service CPU and memory are sampled. Short runs and Docker costs make efficiency comparisons especially uncertain. Mixed achieved rate measures producer pacing.
-- Linux used 8 vCPUs and 16 GiB, with CPUs 0–3 for workers and services and 4–7 for the harness and mixed producer. Candidates were SpinJobs 295d1d5 and SpinKick 9356f4d. Single-round scale and SQL runs are exploratory.
+- Linux used 8 vCPUs and 16 GiB, with CPUs 0–3 for workers and services and 4–7 for the harness and mixed producer. The earlier comparison used SpinJobs 295d1d5 and SpinKick 9356f4d. Single-round scale and SQL runs are exploratory.
 
-### Reports
+### Earlier reports
 
 | Host | Redis drain | Single claim | Scale | SQL | Mixed | Crash |
 | --- | --- | --- | --- | --- | --- | --- |
