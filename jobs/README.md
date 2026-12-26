@@ -15,6 +15,41 @@ ruby jobs/test/reconcile_test.rb
 
 Use a fresh label per run. Each results directory contains the configuration, tool versions and raw rounds. Use `--suite full` for all systems. Unsupported workloads are marked explicitly. Apalis Redis is excluded from large drains after a 10,000-job stall.
 
+## 500,000-job backlog drain
+
+Compare SpinKick `612a0c9` and `62fca42` with Redis 8.12.2,
+AOF every second, and one job per claim. Use the `SPIN_KICK_LIB`
+and `SPIN_KICK_NATIVE` paths for each revision.
+
+```sh
+SPIN_KICK_BATCH=1 jobs/run backlog --suite compare --systems spin-kick-native,sidekiq-oss-redis --workloads drain --drain-count 500000 --rounds 1 --warmup 0
+```
+
+The Linux comparison alternates the revision order across three trials on the
+same VPS. Each revision gets a fresh Redis and a Sidekiq OSS comparison with
+five threads. SpinKick uses one worker, 60-second leases and the default
+24-hour deduplication window. The handler records each completed ID.
+The benchmark starts timing after the full backlog is queued.
+
+| Linux 500k drain, median of 3 | Native before | Native after | Sidekiq OSS (matched runs) |
+| --- | ---: | ---: | ---: |
+| Jobs/s | 14,835 (14,588–14,867) | 16,220 (15,264–17,049) | 17,153 (17,116–17,431) |
+| Jobs per CPU second, including preload | 13,003 | 14,058 | 10,876 |
+| Estimated peak RSS (MiB) | 165.3 | 168.0 | 204.2 |
+
+All 13 measured drains reconciled all 500,000 jobs. The optimized CRuby
+runner drained 13,903 jobs/s in one separate run. The worker-kill test found
+zero missing completions for SpinKick and two for Sidekiq OSS.
+
+| Trial | Baseline | Candidate |
+| --- | --- | --- |
+| 1 | [Report](../results/linux-drain-before-1/jobs/REPORT.md) | [Report](../results/linux-drain-after-1/jobs/REPORT.md) |
+| 2 | [Report](../results/linux-drain-before-2/jobs/REPORT.md) | [Report](../results/linux-drain-after-2/jobs/REPORT.md) |
+| 3 | [Report](../results/linux-drain-before-3/jobs/REPORT.md) | [Report](../results/linux-drain-after-3/jobs/REPORT.md) |
+
+[CRuby run](../results/linux-drain-cruby/jobs/REPORT.md) ·
+[Fault and recovery](../results/linux-drain-fault/jobs/REPORT.md)
+
 ## Redis 8 bulk enqueue and backlog memory
 
 Use Redis 8.12.2 with AOF and fsync every second. Compare SpinKick `3e56490`
