@@ -1,0 +1,38 @@
+{
+  "system": "spin-jobs-opt-pg-cruby",
+  "workload": "drain",
+  "round": 1,
+  "count": 500,
+  "concurrency": 1,
+  "placement": "local-loopback",
+  "persistence": "wal+sync_commit=on",
+  "metrics": {
+    "mode": "drain",
+    "count": 500,
+    "completed": 500,
+    "enqueue_ms": 9.864,
+    "elapsed_ms": 172.343,
+    "rate_per_sec": 2901.19,
+    "handler_ms": 0.627,
+    "storage_wait_ms": 171.716,
+    "peak_rss_mb": 29.11,
+    "stack_cpu_s": 0.0,
+    "wall_s": 0.3149,
+    "jobs_per_cpu_sec": null
+  },
+  "reconciliation": {
+    "ok": true,
+    "accepted": 500,
+    "unique_completed": 500,
+    "total_completions": 500,
+    "duplicate_executions": 0,
+    "duplicate_ids_sample": [],
+    "failed": 0,
+    "outstanding": 0,
+    "missing": 0,
+    "missing_ids_sample": [],
+    "unexpected": 0,
+    "unexpected_ids_sample": [],
+    "suppressed_duplicates": 0
+  }
+}

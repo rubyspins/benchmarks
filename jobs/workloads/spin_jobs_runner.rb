@@ -354,16 +354,26 @@ elsif mode == "work_mixed"
   t0 = mono_us
   stop_flag = File.join(out_dir, "stop.flag")
   done_total = 0
+  cur_poll = poll_ms < 10 ? poll_ms : 10
+  use_adaptive = queue.respond_to?(:wait_for_work)
   loop do
     res = worker.work_once
     if res == :idle || res == :busy
       if File.exist?(stop_flag)
-        # Confirm queue is actually drained
         c = queue.counts
         break if c[SpinJobs::PENDING] == 0 && c[SpinJobs::RUNNING] == 0
       end
-      sleep(poll_ms / 1000.0)
+      if use_adaptive && queue.notify? && res == :idle
+        queue.wait_for_work(poll_ms < 50 ? poll_ms : 50)
+      elsif use_adaptive
+        sleep(cur_poll / 1000.0)
+        cur_poll = cur_poll * 2
+        cur_poll = poll_ms if cur_poll > poll_ms
+      else
+        sleep(poll_ms / 1000.0)
+      end
     else
+      cur_poll = poll_ms < 10 ? poll_ms : 10
       done_total += 1
       break if expected > 0 && done_total >= expected
     end
