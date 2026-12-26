@@ -112,4 +112,3 @@
 - **Inconclusive (ranges overlap):** `spin-jobs-v0.3-pg-native` (237–1,856) vs `spin-jobs-v0.3-sqlite-cruby` (1,032–1,581)
 - **Inconclusive (ranges overlap):** `spin-jobs-v0.3-pg-native` (237–1,856) vs `spin-jobs-v0.3-sqlite-native` (789–1,614)
 - **Inconclusive (ranges overlap):** `spin-jobs-v0.3-sqlite-cruby` (1,032–1,581) vs `spin-jobs-v0.3-sqlite-native` (789–1,614)
-

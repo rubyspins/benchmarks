@@ -18,4 +18,3 @@
 | System | Jobs | Unique/s (median, range) | Jobs / CPU-s | Peak RSS (MB) | Handler ms | Storage ms | Missing / Dup |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | --- |
 | sidekiq-oss-redis | 500,000 | 2,869 | 7,309 | 141.5 | 4298.7 | 169977.8 | 0 / 0 |
-

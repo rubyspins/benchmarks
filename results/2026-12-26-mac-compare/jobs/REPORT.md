@@ -58,4 +58,3 @@
 ## Range overlap check (drain throughput)
 
 - **Inconclusive (ranges overlap):** `apalis-redis` (24,579–25,553) vs `spin-kick-cruby` (24,418–28,903)
-

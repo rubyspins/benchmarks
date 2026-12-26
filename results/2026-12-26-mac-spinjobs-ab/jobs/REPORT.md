@@ -38,4 +38,3 @@
 
 - **Inconclusive (ranges overlap):** `spin-jobs-opt-pg-cruby` (2,901–3,109) vs `spin-jobs-v0.3-pg-cruby` (3,017–3,119)
 - **Inconclusive (ranges overlap):** `spin-jobs-opt-sqlite-cruby` (12,425–13,270) vs `spin-jobs-v0.3-sqlite-cruby` (11,975–13,362)
-
