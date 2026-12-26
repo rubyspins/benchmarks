@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require "open3"
+require "etc"
 
 module JobsBench
   module Metrics
@@ -159,13 +160,24 @@ module JobsBench
         roots = @pid_provider.call.compact.map(&:to_i).select { |p| p > 0 }.uniq
         return if roots.empty?
 
-        rows = read_per_pid(roots)
+        rows = read_per_pid(Metrics.process_tree(roots))
         rss = 0.0
         rows.each do |pid, info|
           rss += info[:rss_mb]
           @max_cpu_by_pid[pid] = info[:cpu_s] if info[:cpu_s] > @max_cpu_by_pid[pid]
         end
         @peak_rss_mb = rss if rss > @peak_rss_mb
+      end
+
+      # Linux ps rounds to whole seconds. Read the whole process, including threads.
+      def linux_cpu_seconds(pid)
+        return unless RUBY_PLATFORM.include?("linux")
+
+        # Fields after the final ')' begin at field 3. utime and stime are 14 and 15.
+        fields = File.read("/proc/#{pid}/stat").rpartition(")").last.split
+        (fields.fetch(11).to_i + fields.fetch(12).to_i).fdiv(Etc.sysconf(Etc::SC_CLK_TCK))
+      rescue SystemCallError
+        nil
       end
 
       def read_per_pid(pids)
@@ -181,7 +193,7 @@ module JobsBench
 
           result[parts[0].to_i] = {
             rss_mb: parts[1].to_i / 1024.0,
-            cpu_s: Metrics.parse_ps_time(parts[2])
+            cpu_s: linux_cpu_seconds(parts[0]) || Metrics.parse_ps_time(parts[2])
           }
         end
         result

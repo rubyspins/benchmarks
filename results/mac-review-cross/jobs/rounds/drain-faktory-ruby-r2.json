@@ -1,0 +1,40 @@
+{
+  "system": "faktory-ruby",
+  "workload": "drain",
+  "round": 2,
+  "count": 5000,
+  "concurrency": null,
+  "placement": "docker-vm-loopback",
+  "persistence": "rocksdb-default",
+  "metrics": {
+    "mode": "drain",
+    "count": 5000,
+    "completed": 5000,
+    "enqueue_ms": 2392.177,
+    "elapsed_ms": 16067.661,
+    "rate_per_sec": 311.18,
+    "handler_ms": 14.253,
+    "storage_wait_ms": 16053.408,
+    "peak_rss_mb": 84.765625,
+    "stack_cpu_s": 0.9664079999999999,
+    "runner_cpu_s": 0.9664079999999999,
+    "runner_peak_rss_mb": 84.765625,
+    "wall_s": 18.7777,
+    "jobs_per_cpu_sec": null
+  },
+  "reconciliation": {
+    "ok": true,
+    "accepted": 5000,
+    "unique_completed": 5000,
+    "total_completions": 5000,
+    "duplicate_executions": 0,
+    "duplicate_ids_sample": [],
+    "failed": 0,
+    "outstanding": 0,
+    "missing": 0,
+    "missing_ids_sample": [],
+    "unexpected": 0,
+    "unexpected_ids_sample": [],
+    "suppressed_duplicates": 0
+  }
+}

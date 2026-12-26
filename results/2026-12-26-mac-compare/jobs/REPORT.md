@@ -7,9 +7,13 @@
 - **Rust / Go:** rustc 1.100.1 (20ddd0171 2026-11-25) (Homebrew) / go version go1.27.1 darwin/arm64
 - **Services:** Redis=Redis server v=8.12.2 sha=00000000:1 malloc=libc bits=64 build=655009078d4f6ff5; Postgres=postgres (PostgreSQL) 16.16 (Homebrew); SQLite=3.43.2 2023-10-10 13:08:14 1b37c146ee9ebb7acd0160c0ab1fd11017a419fa8a3187386ed8cb32b709aapl (64-bit)
 
+CPU includes runner startup, enqueue and drain plus sampled service processes. RSS estimates sum runner and sampled service peaks. Mixed runs use sampling only. Container service costs are excluded.
+
+**Historical run.** The earlier harness included embedded Sidekiq startup in drain timing, could miss runner CPU and memory, and simulated worker crashes. Use the review runs for comparisons.
+
 ## Enqueue throughput
 
-| System | Style | Count | Enqueues/s (median, range) | Peak RSS (MB) | Reconciled |
+| System | Style | Count | Enqueues/s (median, range) | RSS estimate (MiB) | Accepted IDs |
 | --- | --- | ---: | ---: | ---: | --- |
 | apalis-redis | bulk | 5,000 | 16,346 (16,021–16,973) | 11.6 (11.6–12.3) | ok |
 | asynq-redis | bulk | 5,000 | 22,024 (21,697–22,256) | 13.8 (13.0–14.3) | ok |
@@ -21,7 +25,7 @@
 
 ## Backlog drain (speed, efficiency, profile)
 
-| System | Jobs | Unique/s (median, range) | Jobs / CPU-s | Peak RSS (MB) | Handler ms | Storage ms | Missing / Dup |
+| System | Jobs | Unique/s (median, range) | Jobs / CPU-s | RSS estimate (MiB) | Handler ms | Non-handler ms | Missing / Dup |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | --- |
 | apalis-redis | 1,000 | 25,029 (24,579–25,553) | 16,667 (16,667–16,667) | 11.6 (11.4–11.7) | 0.0 (0.0–0.0) | 39.9 (39.1–40.7) | 0 / 0 |
 | asynq-redis | 1,000 | 13,896 (13,800–14,212) | 5,000 (4,762–5,000) | 31.9 (31.8–32.1) | 2.4 (2.3–2.4) | 69.5 (68.0–70.1) | 0 / 0 |
@@ -33,7 +37,7 @@
 
 ## Mixed workload (end-to-end latency & idle wake-up)
 
-| System | Offered / Achieved (j/s) | Wake-up (ms) | p50 (ms) | p95 (ms) | p99 (ms) | Peak RSS (MB) | Missing / Dup |
+| System | Target / Producer (j/s) | Wake-up (ms) | p50 (ms) | p95 (ms) | p99 (ms) | RSS estimate (MiB) | Missing / Dup |
 | --- | --- | ---: | ---: | ---: | ---: | ---: | --- |
 | apalis-redis | unsupported | – | – | – | – | – | – |
 | asynq-redis | 40.0 / 41.2 | 670.0 (515.0–1109.0) | 409.0 (404.0–608.0) | 967.0 (724.0–1414.0) | 1109.0 (768.0–1441.0) | 30.4 (30.2–30.9) | 0 / 0 |

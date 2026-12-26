@@ -8,6 +8,7 @@
 require "fileutils"
 require "json"
 require "open3"
+require_relative "lib/services"
 
 JOBS_DIR = __dir__
 BUILD_DIR = File.join(JOBS_DIR, "build")
@@ -25,7 +26,7 @@ def find_spinel_bin
     File.expand_path("../../toolchains/spinel-2026.12.22.1/bin/spinel", JOBS_DIR),
     File.expand_path("../../toolchains/spinel-sync-1225/bin/spinel", JOBS_DIR),
     File.expand_path("../../toolchains/spinel/bin/spinel", JOBS_DIR),
-    `command -v spinel`.strip
+    JobsBench::Services.executable("spinel").to_s
   ]
   candidates.find { |p| !p.empty? && File.executable?(p) }
 end
@@ -81,7 +82,7 @@ if spinel_bin && spinoff_lib
     "-o", out_bin,
     env: build_env
   )
-  candidate_lib = File.expand_path("../../.worktrees/spin-jobs-perf/lib", JOBS_DIR)
+  candidate_lib = ENV.fetch("SPIN_JOBS_LIB", File.expand_path("../../.worktrees/spin-jobs-perf/lib", JOBS_DIR))
   if Dir.exist?(candidate_lib)
     cand_bin = File.join(BUILD_DIR, "spin_jobs_candidate_native")
     puts "Building SpinJobs candidate native binary..."

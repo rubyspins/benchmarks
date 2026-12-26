@@ -199,7 +199,7 @@ if mode == "enqueue"
         acc_io.puts(k)
         j += 1
       end
-      queue.enqueue_many("noop", keys, payloads)
+      raise "incomplete bulk enqueue" unless queue.enqueue_many("noop", keys, payloads) == keys.length
       i = stop
     end
   end
@@ -232,7 +232,7 @@ elsif mode == "drain"
       acc_io.puts(k)
       j += 1
     end
-    queue.enqueue_many("noop", keys, payloads)
+    raise "incomplete bulk enqueue" unless queue.enqueue_many("noop", keys, payloads) == keys.length
     i = stop
   end
   enq_us = mono_us - t_enq0
@@ -391,8 +391,8 @@ elsif mode == "fault"
   comp_io = File.open(File.join(out_dir, "completions.txt"), "w")
   effects_io = File.open(File.join(out_dir, "effects.txt"), "w")
 
-  keys = %w[f-ok-1 f-ok-2 f-ok-3 f-ok-4 f-ok-5 f-ok-6 f-retry f-perm f-crash-claim f-crash-effect]
-  payloads = %w[ok ok ok ok ok ok retry_once permanent crash_claim crash_effect]
+  keys = %w[f-ok-1 f-ok-2 f-ok-3 f-ok-4 f-ok-5 f-ok-6 f-retry f-perm]
+  payloads = %w[ok ok ok ok ok ok retry_once permanent]
   clock = SpinJobs::ManualClock.new(100_000)
   q = SpinJobs::Queue.new(db, clock, SpinJobs::Backoff.new(100, 1000))
   i = 0
@@ -401,8 +401,6 @@ elsif mode == "fault"
     acc_io.puts(keys[i])
     i += 1
   end
-  acc_io.close
-
   seen = {}
   reg = SpinJobs::Registry.new.register("fault", FaultHandler.new(comp_io, effects_io, seen))
   worker = SpinJobs::Worker.new(q, reg, lease_ms: 500, poll_ms: 10)
@@ -410,27 +408,62 @@ elsif mode == "fault"
   clock.advance(200)
   worker.work_once
 
-  stale_claim = q.claim(500)
-  stale_effect = q.claim(500)
-  unless stale_effect.nil?
-    seen[stale_effect.key] = true
-    effects_io.puts(stale_effect.key)
-    comp_io.puts(stale_effect.key)
+  # Isolate retries from crash probes so a ready job cannot take the
+  # retry's place. Use wall time for actual recovery, including the lease.
+  live = SpinJobs::Queue.new(db)
+  rec_us = 0
+  ["after-claim", "after-effect"].each do |key|
+    live.enqueue(key, "fault", key)
+    acc_io.puts(key)
+    acc_io.flush
+    db.close
+    pid = fork do
+      child = SpinJobs::Queue.new(open_db(db_spec))
+      job = child.claim(500)
+      exit! 2 if job.nil? || job.key != key
+      if key == "after-effect"
+        effects_io.puts(key)
+        effects_io.flush
+        comp_io.puts(key)
+        comp_io.flush
+      end
+      Process.kill("KILL", Process.pid)
+      exit! 3
+    end
+    _, status = Process.wait2(pid)
+    raise "crash point not reached" unless status.termsig == 9
+    seen[key] = true if key == "after-effect"
+    started = mono_us
+    db = open_db(db_spec)
+    live = SpinJobs::Queue.new(db)
+    survivor = SpinJobs::Worker.new(live, reg, lease_ms: 500)
+    while survivor.work_once == :idle
+      raise "abandoned job not recovered" if mono_us - started > 5_000_000
+      sleep 0.005
+    end
+    elapsed = mono_us - started
+    rec_us = elapsed if elapsed > rec_us
   end
-
+  # Independently check fencing while a newer claim is still active.
+  q = SpinJobs::Queue.new(db, clock)
+  q.enqueue("paused", "fault", "paused")
+  acc_io.puts("paused")
+  acc_io.close
+  stale = q.claim(500)
   clock.advance(600)
-  t_rec0 = mono_us
-  2.times { worker.work_once }
-  rec_us = mono_us - t_rec0
-
-  stale_rejected = !q.finish(stale_claim) && !q.finish(stale_effect)
+  fresh = q.claim(500)
+  stale_rejected = !q.finish(stale)
+  raise "lease fencing failed" unless stale_rejected && q.finish(fresh)
+  comp_io.puts("paused")
+  effects_io.puts("paused")
   comp_io.close
   effects_io.close
   dump_queue_states(db, out_dir)
   write_kv(File.join(out_dir, "run.kv"), [
     ["mode", "fault"],
     ["stale_rejected", stale_rejected],
-    ["recovery_ms", (rec_us / 1000.0).round(3)]
+    ["recovery_ms", (rec_us / 1000.0).round(3)],
+    ["reliability_note", "SIGKILL, max recovery including 500 ms lease, plus retry and fencing probes"]
   ])
 else
   warn "unknown mode: #{mode}"

@@ -7,9 +7,13 @@
 - **Rust / Go:** rustc 1.100.1 (20ddd0171 2026-11-25) (Homebrew) / go version go1.27.1 darwin/arm64
 - **Services:** Redis=Redis server v=8.12.2 sha=00000000:1 malloc=libc bits=64 build=655009078d4f6ff5; Postgres=postgres (PostgreSQL) 16.16 (Homebrew); SQLite=3.43.2 2023-10-10 13:08:14 1b37c146ee9ebb7acd0160c0ab1fd11017a419fa8a3187386ed8cb32b709aapl (64-bit)
 
+CPU includes runner startup, enqueue and drain plus sampled service processes. RSS estimates sum runner and sampled service peaks. Mixed runs use sampling only. Container service costs are excluded.
+
+**Historical run.** The earlier harness included embedded Sidekiq startup in drain timing, could miss runner CPU and memory, and simulated worker crashes. Use the review runs for comparisons.
+
 ## Backlog drain (speed, efficiency, profile)
 
-| System | Jobs | Unique/s (median, range) | Jobs / CPU-s | Peak RSS (MB) | Handler ms | Storage ms | Missing / Dup |
+| System | Jobs | Unique/s (median, range) | Jobs / CPU-s | RSS estimate (MiB) | Handler ms | Non-handler ms | Missing / Dup |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | --- |
 | spin-jobs-opt-pg-cruby | 500 | 3,076 (2,901–3,109) | – | 29.1 (29.1–29.2) | 0.3 (0.3–0.6) | 162.2 (160.5–171.7) | 0 / 0 |
 | spin-jobs-opt-sqlite-cruby | 500 | 12,903 (12,425–13,270) | – | 1.4 (1.2–1.8) | 0.2 (0.2–0.3) | 38.5 (37.4–40.0) | 0 / 0 |
@@ -18,7 +22,7 @@
 
 ## Mixed workload (end-to-end latency & idle wake-up)
 
-| System | Offered / Achieved (j/s) | Wake-up (ms) | p50 (ms) | p95 (ms) | p99 (ms) | Peak RSS (MB) | Missing / Dup |
+| System | Target / Producer (j/s) | Wake-up (ms) | p50 (ms) | p95 (ms) | p99 (ms) | RSS estimate (MiB) | Missing / Dup |
 | --- | --- | ---: | ---: | ---: | ---: | ---: | --- |
 | spin-jobs-opt-pg-cruby | 40.0 / 40.9 | 6.0 (5.0–7.0) | 5.0 (5.0–6.0) | 25.0 (23.0–25.0) | 26.0 (25.0–31.0) | 51.7 (51.7–52.1) | 0 / 0 |
 | spin-jobs-opt-sqlite-cruby | 40.0 / 40.8 | 38.0 (35.0–45.0) | 25.0 (21.0–27.0) | 56.0 (53.0–68.0) | 83.0 (79.0–96.0) | 24.8 (24.3–25.2) | 0 / 0 |

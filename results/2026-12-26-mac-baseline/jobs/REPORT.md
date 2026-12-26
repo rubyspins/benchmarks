@@ -7,9 +7,13 @@
 - **Rust / Go:** rustc 1.100.1 (20ddd0171 2026-11-25) (Homebrew) / go version go1.27.1 darwin/arm64
 - **Services:** Redis=Redis server v=8.12.2 sha=00000000:1 malloc=libc bits=64 build=655009078d4f6ff5; Postgres=postgres (PostgreSQL) 16.16 (Homebrew); SQLite=3.43.2 2023-10-10 13:08:14 1b37c146ee9ebb7acd0160c0ab1fd11017a419fa8a3187386ed8cb32b709aapl (64-bit)
 
+CPU includes runner startup, enqueue and drain plus sampled service processes. RSS estimates sum runner and sampled service peaks. Mixed runs use sampling only. Container service costs are excluded.
+
+**Historical run.** The earlier harness included embedded Sidekiq startup in drain timing, could miss runner CPU and memory, and simulated worker crashes. Use the review runs for comparisons.
+
 ## Enqueue throughput
 
-| System | Style | Count | Enqueues/s (median, range) | Peak RSS (MB) | Reconciled |
+| System | Style | Count | Enqueues/s (median, range) | RSS estimate (MiB) | Accepted IDs |
 | --- | --- | ---: | ---: | ---: | --- |
 | apalis-postgres | bulk | 5,000 | 5,826 (5,549–6,191) | 34.3 (34.2–34.3) | ok |
 | apalis-postgres | single | 2,000 | 2,011 (512–5,443) | 34.8 (34.6–34.9) | ok |
@@ -38,7 +42,7 @@
 
 ## Backlog drain (speed, efficiency, profile)
 
-| System | Jobs | Unique/s (median, range) | Jobs / CPU-s | Peak RSS (MB) | Handler ms | Storage ms | Missing / Dup |
+| System | Jobs | Unique/s (median, range) | Jobs / CPU-s | RSS estimate (MiB) | Handler ms | Non-handler ms | Missing / Dup |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | --- |
 | apalis-postgres | 1,000 | 3,915 (1,622–10,499) | 3,333 (3,125–9,091) | 34.9 (34.3–35.6) | 0.0 (0.0–0.1) | 255.4 (95.2–616.4) | 0 / 0 |
 | apalis-redis | 1,000 | 13,245 (2,546–26,168) | 11,111 (3,030–16,667) | 13.4 (11.9–18.3) | 0.0 (0.0–0.0) | 75.5 (38.2–392.8) | 0 / 0 |
@@ -55,7 +59,7 @@
 
 ## Mixed workload (end-to-end latency & idle wake-up)
 
-| System | Offered / Achieved (j/s) | Wake-up (ms) | p50 (ms) | p95 (ms) | p99 (ms) | Peak RSS (MB) | Missing / Dup |
+| System | Target / Producer (j/s) | Wake-up (ms) | p50 (ms) | p95 (ms) | p99 (ms) | RSS estimate (MiB) | Missing / Dup |
 | --- | --- | ---: | ---: | ---: | ---: | ---: | --- |
 | apalis-postgres | unsupported | – | – | – | – | – | – |
 | apalis-redis | unsupported | – | – | – | – | – | – |

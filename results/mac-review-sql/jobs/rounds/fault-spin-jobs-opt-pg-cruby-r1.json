@@ -1,0 +1,36 @@
+{
+  "system": "spin-jobs-opt-pg-cruby",
+  "workload": "fault",
+  "round": 1,
+  "placement": "local-loopback",
+  "persistence": "wal+sync_commit=on",
+  "reliability_note": "SIGKILL, max recovery including 500 ms lease, plus retry and fencing probes",
+  "metrics": {
+    "mode": "fault",
+    "stale_rejected": true,
+    "recovery_ms": 500.53,
+    "reliability_note": "SIGKILL, max recovery including 500 ms lease, plus retry and fencing probes",
+    "peak_rss_mb": 89.861875,
+    "stack_cpu_s": 0.28668099999999996,
+    "runner_cpu_s": 0.24668099999999998,
+    "runner_peak_rss_mb": 29.171875,
+    "wall_s": 1.2746
+  },
+  "reconciliation": {
+    "ok": true,
+    "accepted": 11,
+    "unique_completed": 10,
+    "total_completions": 11,
+    "duplicate_executions": 1,
+    "duplicate_ids_sample": [
+      "after-effect"
+    ],
+    "failed": 1,
+    "outstanding": 0,
+    "missing": 0,
+    "missing_ids_sample": [],
+    "unexpected": 0,
+    "unexpected_ids_sample": [],
+    "suppressed_duplicates": 1
+  }
+}

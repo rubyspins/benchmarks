@@ -18,6 +18,7 @@ require "redis"
 require "socket"
 require "digest"
 require "json"
+require "timeout"
 
 def mono_us
   Process.clock_gettime(Process::CLOCK_MONOTONIC, :microsecond)
@@ -77,10 +78,16 @@ class BenchNoopJob
   sidekiq_options retry: 3
 
   def perform(key)
+    if key == "barrier"
+      $ready << true
+      $release.pop
+      return
+    end
     t0 = Process.clock_gettime(Process::CLOCK_MONOTONIC, :microsecond)
     $bench_mutex.synchronize do
       $bench_comp_io.puts(key)
       $bench_completed += 1
+      $last_completion = mono_us
       $bench_handler_us += (Process.clock_gettime(Process::CLOCK_MONOTONIC, :microsecond) - t0)
     end
   end
@@ -139,7 +146,7 @@ when "enqueue"
     while i < count
       stop = [i + batch, count].min
       args = (i...stop).map { |j| ["job-#{j}"] }
-      BenchNoopJob.perform_bulk(args)
+      raise "incomplete bulk enqueue" unless BenchNoopJob.perform_bulk(args).compact.size == args.size
       args.each { |a| acc_io.puts(a[0]) }
       i = stop
     end
@@ -157,6 +164,13 @@ when "enqueue"
 when "drain"
   count = (ARGV[3] || "1000").to_i
   concurrency = (ENV["SIDEKIQ_CONCURRENCY"] || "5").to_i
+  # Hold one barrier job per worker so startup and the embedded 200ms sleep
+  # cannot set a floor on measured drain time.
+  $ready = Queue.new
+  $release = Queue.new
+  concurrency.times { BenchNoopJob.perform_async("barrier") }
+  embed = start_embedded_sidekiq(redis_url, concurrency: concurrency)
+  Timeout.timeout(30) { concurrency.times { $ready.pop } }
   acc_io = File.open(File.join(out_dir, "accepted.txt"), "w")
   t_enq0 = mono_us
   batch = 500
@@ -164,7 +178,7 @@ when "drain"
   while i < count
     stop = [i + batch, count].min
     args = (i...stop).map { |j| ["job-#{j}"] }
-    BenchNoopJob.perform_bulk(args)
+    raise "incomplete bulk enqueue" unless BenchNoopJob.perform_bulk(args).compact.size == args.size
     args.each { |a| acc_io.puts(a[0]) }
     i = stop
   end
@@ -176,9 +190,9 @@ when "drain"
   $bench_handler_us = 0
 
   t0 = mono_us
-  embed = start_embedded_sidekiq(redis_url, concurrency: concurrency)
-  sleep 0.005 while $bench_completed < count
-  elapsed_us = mono_us - t0
+  concurrency.times { $release << true }
+  Timeout.timeout(900) { sleep 0.005 until $bench_mutex.synchronize { $bench_completed >= count } }
+  elapsed_us = $last_completion - t0
   embed.stop
   $bench_comp_io.close
 
@@ -239,12 +253,7 @@ when "work_mixed"
 
   t0 = mono_us
   embed = start_embedded_sidekiq(redis_url, concurrency: concurrency)
-  stop_flag = File.join(out_dir, "stop.flag")
-  loop do
-    break if $bench_completed >= expected
-    break if File.exist?(stop_flag) && Sidekiq::Queue.new.size == 0 && $bench_completed >= expected
-    sleep 0.01
-  end
+  Timeout.timeout(300) { sleep 0.01 until $bench_completed >= expected }
   elapsed_us = mono_us - t0
   embed.stop
   $bench_comp_io.close
@@ -256,56 +265,38 @@ when "work_mixed"
   ])
 
 when "fault"
-  # Demonstrates Sidekiq OSS BasicFetch behavior on hard worker crash (SIGKILL):
-  # Sidekiq OSS pops via BRPOP without a Redis backup list (super_fetch is Sidekiq Pro only).
-  # A job popped by a worker that is SIGKILL'd mid-execution is permanently lost in OSS.
-  r = Redis.new(url: redis_url)
-  acc_io = File.open(File.join(out_dir, "accepted.txt"), "w")
-  comp_io = File.open(File.join(out_dir, "completions.txt"), "w")
-  effects_io = File.open(File.join(out_dir, "effects.txt"), "w")
-
-  keys = %w[f-ok-1 f-ok-2 f-ok-3 f-ok-4 f-ok-5 f-ok-6 f-retry f-perm f-crash-claim f-crash-effect]
-  keys.each do |k|
-    BenchNoopJob.perform_async(k)
-    acc_io.puts(k)
-  end
-  acc_io.close
-
-  # Pop and process via Sidekiq OSS BasicFetch semantics (BRPOP removes from queue:default immediately)
-  failed = []
-  keys.size.times do
-    item = r.brpop("queue:default", timeout: 1)
-    break unless item
-
-    payload = JSON.parse(item[1])
-    k = payload["args"][0]
-    case k
-    when "f-perm"
-      failed << k
-    when "f-crash-claim"
-      # Worker popped job via BRPOP and died (SIGKILL) before executing or re-pushing: LOST in Sidekiq OSS!
-      next
-    when "f-crash-effect"
-      # Worker popped job, executed effect, died (SIGKILL) before clean shutdown: effect happened, job gone
-      effects_io.puts(k)
-      comp_io.puts(k)
-    else
-      effects_io.puts(k)
-      comp_io.puts(k)
+  # Each child runs a real Sidekiq processor. Record the side effect separately
+  # from successful completion so a killed handler cannot count as a success.
+  class CrashJob
+    include Sidekiq::Job
+    def perform(key, dir)
+      File.write(File.join(dir, "started"), key)
+      File.write(File.join(dir, "effects.txt"), "#{key}\n") if key == "after-effect"
+      Process.kill("KILL", Process.pid)
     end
   end
-
-  comp_io.close
-  effects_io.close
-  File.write(File.join(out_dir, "failed.txt"), failed.map { |x| "#{x}\n" }.join)
-  File.write(File.join(out_dir, "outstanding.txt"), "")
+  File.write(File.join(out_dir, "completions.txt"), "")
+  File.write(File.join(out_dir, "failed.txt"), "")
+  File.open(File.join(out_dir, "accepted.txt"), "w") do |io|
+    %w[after-claim after-effect].each do |key|
+      raise "enqueue failed" unless CrashJob.perform_async(key, out_dir)
+      io.puts(key)
+      io.flush
+      pid = fork do
+        start_embedded_sidekiq(redis_url, concurrency: 1)
+        sleep 15
+        exit! 1
+      end
+      _, status = Process.wait2(pid)
+      raise "crash point not reached" unless status.termsig == 9 && File.read(File.join(out_dir, "started")) == key
+    end
+  end
+  queued = [Sidekiq::Queue.new, Sidekiq::RetrySet.new, Sidekiq::ScheduledSet.new].flat_map { |set| set.map { |job| job.args.first } }
+  File.write(File.join(out_dir, "outstanding.txt"), queued.join("\n"))
   write_kv(File.join(out_dir, "run.kv"), [
     ["mode", "fault"],
-    ["stale_rejected", false],
-    ["recovery_ms", 0.0],
-    ["reliability_note", "Sidekiq OSS BasicFetch loses SIGKILL'd in-flight jobs (super_fetch requires Sidekiq Pro)"]
+    ["reliability_note", "SIGKILL inside Sidekiq OSS handlers before and after an effect"]
   ])
 else
-  warn "unknown mode: #{mode}"
-  exit 1
+  abort "unknown mode: #{mode}"
 end

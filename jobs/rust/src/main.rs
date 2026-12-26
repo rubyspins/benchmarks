@@ -99,7 +99,7 @@ async fn handle_job(job: BenchJob, state: Data<Arc<SharedState>>) -> Result<(), 
         .fetch_add(t0.elapsed().as_micros() as i64, Ordering::Relaxed);
     let prev = state.completed.fetch_add(1, Ordering::SeqCst);
     if prev + 1 >= state.target {
-        state.done.notify_waiters();
+        state.done.notify_one();
     }
     Ok(())
 }
@@ -181,10 +181,12 @@ macro_rules! run_backend_modes {
                     .build(handle_job);
 
                 let t0 = Instant::now();
-                let handle = tokio::spawn(async move {
-                    let _ = worker.run().await;
-                });
-                state.done.notified().await;
+                let mut handle = tokio::spawn(async move { worker.run().await });
+                tokio::select! {
+                    _ = state.done.notified() => {}
+                    result = &mut handle => panic!("worker exited before draining: {:?}", result),
+                    _ = tokio::time::sleep(std::time::Duration::from_secs(300)) => panic!("drain timed out"),
+                }
                 let elapsed_us = t0.elapsed().as_micros().max(1);
                 handle.abort();
                 state.comp.lock().unwrap().flush().unwrap();

@@ -12,11 +12,20 @@ module JobsBench
   module Services
     module_function
 
+    def stack_prefix
+      ENV["JOBS_STACK_CPUS"] ? ["taskset", "-c", ENV.fetch("JOBS_STACK_CPUS")] : []
+    end
+
     def free_port
       server = TCPServer.new("127.0.0.1", 0)
       port = server.addr[1]
       server.close
       port
+    end
+
+    def executable(name)
+      ENV.fetch("PATH").split(File::PATH_SEPARATOR).map { |dir| File.join(dir, name) }
+         .find { |file| File.executable?(file) }
     end
 
     def pg_bin_dir
@@ -27,11 +36,11 @@ module JobsBench
         "/usr/lib/postgresql/16/bin"
       ].compact
       found = candidates.find { |d| File.executable?(File.join(d, "initdb")) }
-      found || File.dirname(`command -v initdb`.strip)
+      found || File.dirname(executable("initdb") || "initdb")
     end
 
     def redis_server_bin
-      ENV["REDIS_SERVER"] || `command -v redis-server`.strip
+      ENV["REDIS_SERVER"] || executable("redis-server").to_s
     end
 
     class SqliteService
@@ -79,7 +88,7 @@ module JobsBench
         raise "initdb failed: #{err}#{out}" unless st.success?
 
         @pid = Process.spawn(
-          postgres,
+          *Services.stack_prefix, postgres,
           "-D", @data_dir,
           "-k", @dir,
           "-h", "127.0.0.1",
@@ -165,7 +174,7 @@ module JobsBench
           args.concat(["--appendonly", "no"])
         end
 
-        @pid = Process.spawn(*args, out: @log_path, err: @log_path)
+        @pid = Process.spawn(*Services.stack_prefix, *args, out: @log_path, err: @log_path)
 
         50.times do
           begin
@@ -173,19 +182,12 @@ module JobsBench
             s.write("*1\r\n$4\r\nPING\r\n")
             resp = s.gets
             s.close
-            break if resp&.start_with?("+PONG")
-          rescue StandardError
+            return self if resp&.start_with?("+PONG")
+          rescue SystemCallError
             sleep 0.05
           end
         end
-        self
-      end
-
-      def flush!
-        s = TCPSocket.new("127.0.0.1", @port)
-        s.write("*1\r\n$7\r\nFLUSHDB\r\n")
-        s.gets
-        s.close
+        raise "Redis did not respond on port #{@port}"
       end
 
       def pids = @pid ? [@pid] : []

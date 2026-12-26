@@ -23,7 +23,7 @@ module JobsBench
         cpu_model = capture(%w[sysctl -n machdep.cpu.brand_string])
         os = "macOS #{capture(%w[sw_vers -productVersion])}"
       else
-        cpus = capture(%w[nproc])&.to_i
+        cpus = capture(%w[nproc --all])&.to_i
         mem_kb = File.read("/proc/meminfo")[/MemTotal:\s+(\d+)/, 1]&.to_i rescue nil
         mem_bytes = mem_kb ? mem_kb * 1024 : nil
         cpu_model = File.read("/proc/cpuinfo")[/model name\s*:\s*(.+)/, 1]&.strip rescue nil

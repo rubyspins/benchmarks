@@ -50,13 +50,25 @@ if manifest["host"]
   puts
 end
 
+config = manifest.fetch("run_config", {})
+if config["spin_kick_batch"] && rounds.any? { |r| r["system"].start_with?("spin-kick") && r["workload"] == "drain" }
+  puts "SpinKick drain uses one consumer. Maximum jobs per claim = #{config["spin_kick_batch"]}."
+  puts "Sidekiq worker threads = #{config["concurrency"]}." if rounds.any? { |r| r["system"] == "sidekiq-oss-redis" }
+  puts
+end
+puts "CPU includes runner startup, enqueue and drain plus sampled service processes. RSS estimates sum runner and sampled service peaks. Mixed runs use sampling only. Container service costs are excluded."
+if rounds.any? { |r| r["workload"] == "drain" && r["status"] != "unsupported" && !r["metrics"].key?("runner_cpu_s") }
+  puts
+  puts "**Historical run.** The earlier harness included embedded Sidekiq startup in drain timing, could miss runner CPU and memory, and simulated worker crashes. Use the review runs for comparisons."
+end
 by_workload = rounds.group_by { |r| r["workload"] }
 
 # 1. Enqueue throughput
 if (enq = by_workload["enqueue"])
+  puts
   puts "## Enqueue throughput"
   puts
-  puts "| System | Style | Count | Enqueues/s (median, range) | Peak RSS (MB) | Reconciled |"
+  puts "| System | Style | Count | Enqueues/s (median, range) | RSS estimate (MiB) | Accepted IDs |"
   puts "| --- | --- | ---: | ---: | ---: | --- |"
   enq.group_by { |r| [r["system"], r["style"]] }.sort.each do |(sys, style), rows|
     if rows.all? { |r| r["status"] == "unsupported" }
@@ -69,14 +81,14 @@ if (enq = by_workload["enqueue"])
     ok = rows.all? { |r| r.dig("reconciliation", "ok") != false }
     puts "| #{sys} | #{style} | #{fmt_num(count)} | #{fmt_med_range(rates)} | #{fmt_med_range(rss, 1)} | #{ok ? "ok" : "FAIL"} |"
   end
-  puts
 end
 
 # 2. Backlog drain (Speed + Efficiency + Profile)
 if (drain = by_workload["drain"])
+  puts
   puts "## Backlog drain (speed, efficiency, profile)"
   puts
-  puts "| System | Jobs | Unique/s (median, range) | Jobs / CPU-s | Peak RSS (MB) | Handler ms | Storage ms | Missing / Dup |"
+  puts "| System | Jobs | Unique/s (median, range) | Jobs / CPU-s | RSS estimate (MiB) | Handler ms | Non-handler ms | Missing / Dup |"
   puts "| --- | ---: | ---: | ---: | ---: | ---: | ---: | --- |"
   drain.group_by { |r| r["system"] }.sort.each do |sys, rows|
     if rows.all? { |r| r["status"] == "unsupported" }
@@ -93,14 +105,14 @@ if (drain = by_workload["drain"])
     dup = rows.map { |r| r.dig("reconciliation", "duplicate_executions").to_i }.max
     puts "| #{sys} | #{fmt_num(count)} | #{fmt_med_range(rates)} | #{fmt_med_range(j_cpu)} | #{fmt_med_range(rss, 1)} | #{fmt_med_range(h_ms, 1)} | #{fmt_med_range(s_ms, 1)} | #{miss} / #{dup} |"
   end
-  puts
 end
 
 # 3. Mixed production workload (Latency + Wake-up)
 if (mixed = by_workload["mixed"])
+  puts
   puts "## Mixed workload (end-to-end latency & idle wake-up)"
   puts
-  puts "| System | Offered / Achieved (j/s) | Wake-up (ms) | p50 (ms) | p95 (ms) | p99 (ms) | Peak RSS (MB) | Missing / Dup |"
+  puts "| System | Target / Producer (j/s) | Wake-up (ms) | p50 (ms) | p95 (ms) | p99 (ms) | RSS estimate (MiB) | Missing / Dup |"
   puts "| --- | --- | ---: | ---: | ---: | ---: | ---: | --- |"
   mixed.group_by { |r| r["system"] }.sort.each do |sys, rows|
     if rows.all? { |r| r["status"] == "unsupported" }
@@ -118,11 +130,11 @@ if (mixed = by_workload["mixed"])
     dup = rows.map { |r| r.dig("reconciliation", "duplicate_executions").to_i }.max
     puts "| #{sys} | #{fmt_num(offered, 1)} / #{fmt_num(achieved, 1)} | #{fmt_med_range(wake, 1)} | #{fmt_med_range(p50, 1)} | #{fmt_med_range(p95, 1)} | #{fmt_med_range(p99, 1)} | #{fmt_med_range(rss, 1)} | #{miss} / #{dup} |"
   end
-  puts
 end
 
 # 4. Fault injection & crash recovery
 if (fault = by_workload["fault"])
+  puts
   puts "## Fault & crash recovery"
   puts
   puts "| System | Accepted | Unique Completed | Failed | Missing | Duplicates (Suppressed) | Stale Ack Rejected | Recovery (ms) | Notes |"
@@ -137,13 +149,13 @@ if (fault = by_workload["fault"])
     m = r["metrics"] || {}
     puts "| #{sys} | #{rec["accepted"]} | #{rec["unique_completed"]} | #{rec["failed"]} | #{rec["missing"]} | #{rec["duplicate_executions"]} (#{rec["suppressed_duplicates"]}) | #{m["stale_rejected"]} | #{fmt_num(m["recovery_ms"], 1)} | #{r["reliability_note"]} |"
   end
-  puts
 end
 
 # 5. Pairwise range-overlap check on drain throughput (inconclusive detector)
 if (drain = by_workload["drain"])
-  grouped = drain.group_by { |r| r["system"] }
-  if grouped.size >= 2
+  grouped = drain.reject { |r| r["status"] == "unsupported" }.group_by { |r| r["system"] }
+  if grouped.size >= 2 && grouped.values.all? { |rows| rows.size >= 2 }
+    puts
     puts "## Range overlap check (drain throughput)"
     puts
     systems = grouped.keys.sort
@@ -151,15 +163,15 @@ if (drain = by_workload["drain"])
     systems.combination(2) do |a, b|
       ra = JobsBench::Metrics.range_pair(grouped[a].map { |r| r.dig("metrics", "rate_per_sec") })
       rb = JobsBench::Metrics.range_pair(grouped[b].map { |r| r.dig("metrics", "rate_per_sec") })
+      next unless ra && rb
       if JobsBench::Metrics.ranges_overlap?(ra, rb)
         overlaps << "- **Inconclusive (ranges overlap):** `#{a}` (#{fmt_num(ra[0])}–#{fmt_num(ra[1])}) vs `#{b}` (#{fmt_num(rb[0])}–#{fmt_num(rb[1])})"
       end
     end
     if overlaps.empty?
-      puts "All system drain throughput ranges are separated across measured rounds."
+      puts "Observed drain ranges did not overlap. This does not establish statistical significance."
     else
       overlaps.each { |line| puts line }
     end
-    puts
   end
 end
