@@ -1,0 +1,56 @@
+#!/usr/bin/env ruby
+# Runs every program in turn, ROUNDS times, and prints the median of each: ./run [ROUNDS] [RUNS]
+# Stops if two programs disagree on the orders or on SQLite's version.
+require "etc"
+require "json"
+
+Dir.chdir(__dir__)
+rounds = (ARGV[0] || 5).to_i
+runs = (ARGV[1] || 5000).to_i
+ruby = %w[bundle exec ruby --yjit]
+programs = [
+  ["ActiveRecord", *ruby, "rails.rb"],
+  ["Spinoff, as on the slide", *ruby, "spinoff.rb", "slide"],
+  ["Spinoff, `.query`", *ruby, "spinoff.rb", "query"],
+  ["`sqlite3` gem, `execute`", *ruby, "raw.rb", "execute"],
+  ["`sqlite3` gem, prepared", *ruby, "raw.rb", "prepared"],
+  ["Rust, `prepare`", "rust/target/release/keynote-query", "prepare"],
+  ["Rust, `prepare_cached`", "rust/target/release/keynote-query", "cached"]
+]
+if File.exist?("build/spinoff")
+  programs << ["Spinoff native, as on the slide", "build/spinoff", "slide"]
+  programs << ["Spinoff native, `.query`", "build/spinoff", "query"]
+end
+
+def median(list) = list.sort[list.length / 2]
+
+report = { ruby: RUBY_DESCRIPTION, cores: Etc.nprocessors, load_before: Etc.respond_to?(:getloadavg) ? Etc.getloadavg : `uptime`[/averages?: (.*)/, 1], rounds: rounds, runs: runs, shops: {} }
+%w[local world].each do |shop|
+  path = "build/#{shop}.sqlite3"
+  system("bundle", "exec", "ruby", "seed.rb", path, shop, exception: true)
+  wall = Hash.new { |hash, key| hash[key] = [] }
+  cpu = Hash.new { |hash, key| hash[key] = [] }
+  answers = {}
+  rounds.times do |round|
+    programs.rotate(round).each do |name, *command|
+      # The mode comes last on the command line: program, database, runs, mode.
+      mode = %w[slide query execute prepared prepare cached].include?(command.last) ? [command.pop] : []
+      line = IO.popen([*command, path, runs.to_s, *mode], &:read).chomp.split("\t")
+      abort "#{name} failed" unless line.length == 5
+      wall[name] << line[2].to_f
+      cpu[name] << line[3].to_f
+      answers[name] = [line[1], line[4]]
+    end
+  end
+  abort "The programs disagree: #{answers}" unless answers.values.uniq.length == 1
+  sqlite, ids = answers.values.first
+  puts "", "#{shop}: SQLite #{sqlite}, orders #{ids}", "", "| #{runs} runs | Median | CPU | Fastest to slowest |", "| --- | ---: | ---: | ---: |"
+  programs.each do |name, *|
+    times = wall[name]
+    puts format("| %s | %.3f s | %.3f s | %.3f to %.3f s |", name, median(times), median(cpu[name]), times.min, times.max)
+  end
+  report[:shops][shop] = { sqlite: sqlite, ids: ids, wall: wall, cpu: cpu }
+end
+report[:load_after] = `uptime`[/averages?: (.*)/, 1]
+File.write("build/results.json", JSON.pretty_generate(report))
+puts "", "Load average before: #{report[:load_before]}, after: #{report[:load_after]}"
