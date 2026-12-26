@@ -21,8 +21,7 @@ class Feed < Road
 
   def self.db
     @db ||= Spinoff.sqlite(ENV.fetch("SQLITE_PATH"), synchronous: "normal", busy_timeout: 5000,
-      cache_size: -65_536, mmap_size: 1_073_741_824, temp_store: "memory",
-      locking_mode: ENV["FEED_EXCLUSIVE"] ? "exclusive" : "normal") # only this process uses the file
+      cache_size: -65_536, mmap_size: 1_073_741_824, temp_store: "memory")
   end
 
   def self.post_id(text)
