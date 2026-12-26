@@ -1,0 +1,24 @@
+{
+  "system": "spin-jobs-opt-sqlite-native",
+  "workload": "enqueue",
+  "style": "bulk",
+  "round": 3,
+  "count": 5000,
+  "placement": "local-file",
+  "persistence": "wal+normal",
+  "metrics": {
+    "mode": "enqueue",
+    "style": "bulk",
+    "count": 5000,
+    "elapsed_ms": 19.582,
+    "rate_per_sec": 255336.53,
+    "peak_rss_mb": 0.69,
+    "stack_cpu_s": 0.01,
+    "wall_s": 0.0479
+  },
+  "reconciliation": {
+    "ok": true,
+    "accepted": 5000,
+    "missing": 0
+  }
+}

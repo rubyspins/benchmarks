@@ -1,0 +1,24 @@
+{
+  "system": "spin-kick-native",
+  "workload": "enqueue",
+  "style": "bulk",
+  "round": 2,
+  "count": 5000,
+  "placement": "local-loopback",
+  "persistence": "aof-everysec",
+  "metrics": {
+    "mode": "enqueue",
+    "style": "bulk",
+    "count": 5000,
+    "elapsed_ms": 72.287,
+    "rate_per_sec": 69168.73,
+    "peak_rss_mb": 10.36,
+    "stack_cpu_s": 0.05,
+    "wall_s": 0.0774
+  },
+  "reconciliation": {
+    "ok": true,
+    "accepted": 5000,
+    "missing": 0
+  }
+}

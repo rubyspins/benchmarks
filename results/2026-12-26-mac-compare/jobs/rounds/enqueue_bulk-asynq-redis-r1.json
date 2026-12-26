@@ -1,0 +1,24 @@
+{
+  "system": "asynq-redis",
+  "workload": "enqueue",
+  "style": "bulk",
+  "round": 1,
+  "count": 5000,
+  "placement": "local-loopback",
+  "persistence": "aof-everysec",
+  "metrics": {
+    "mode": "enqueue",
+    "style": "bulk",
+    "count": 5000,
+    "elapsed_ms": 224.662,
+    "rate_per_sec": 22255.66,
+    "peak_rss_mb": 14.27,
+    "stack_cpu_s": 0.12,
+    "wall_s": 0.2359
+  },
+  "reconciliation": {
+    "ok": true,
+    "accepted": 5000,
+    "missing": 0
+  }
+}

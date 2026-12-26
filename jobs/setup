@@ -94,6 +94,17 @@ if spinel_bin && spinoff_lib
       env: build_env
     )
   end
+  spin_kick_lib = File.expand_path("../../spin-kick/lib", JOBS_DIR)
+  if Dir.exist?(spin_kick_lib)
+    kick_bin = File.join(BUILD_DIR, "spin_kick_native")
+    puts "Building SpinKick native binary..."
+    run!(
+      spinel_bin, "--strict-require", "--no-inline-rbs",
+      "-I", spin_kick_lib,
+      File.join(JOBS_DIR, "workloads/spin_kick_runner.rb"),
+      "-o", kick_bin
+    )
+  end
 else
   warn "Skipping Spinel native build (spinel_bin=#{spinel_bin.inspect}, spinoff_lib=#{spinoff_lib.inspect})"
 end
