@@ -27,7 +27,7 @@ def vultr(*args)
   out.strip.empty? ? {} : JSON.parse(out)
 end
 
-def state = @state ||= File.exist?(STATE) ? JSON.parse(File.read(STATE)) : {"boxes" => {}}
+def state = @state ||= File.exist?(STATE) ? JSON.parse(File.read(STATE)) : { "boxes" => {} }
 
 def save
   FileUtils.mkdir_p(File.dirname(STATE), mode: 0o700)
@@ -47,6 +47,7 @@ def prepare
     save
   end
   return if state["firewall"]
+
   state["firewall"] = vultr("firewall", "group", "create", "--description=benchmarks").fetch("firewall_group").fetch("id")
   save
   allow(ENV.fetch("ADMIN_IP") { Net::HTTP.get(URI("https://api.ipify.org")) }, 22)
@@ -58,11 +59,12 @@ def up(name)
   prepare
   box = vultr("instance", "create", "--region=#{REGION}", "--plan=#{plan}", "--os=#{os}", "--label=bench-#{name}",
     "--ssh-keys=#{state["key"]}", "--firewall-group=#{state["firewall"]}").fetch("instance")
-  state["boxes"][name] = {"id" => box.fetch("id"), "created" => Time.now.utc.to_s}
+  state["boxes"][name] = { "id" => box.fetch("id"), "created" => Time.now.utc.to_s }
   save
   60.times do
     box = vultr("instance", "get", state["boxes"][name]["id"]).fetch("instance")
     break if box["status"] == "active" && box["main_ip"] != "0.0.0.0"
+
     sleep 5
   end
   state["boxes"][name]["ip"] = box.fetch("main_ip")

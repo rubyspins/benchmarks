@@ -24,7 +24,8 @@ end
 
 def median(list) = list.sort[list.length / 2]
 
-report = { ruby: RUBY_DESCRIPTION, cores: Etc.nprocessors, load_before: Etc.respond_to?(:getloadavg) ? Etc.getloadavg : `uptime`[/averages?: (.*)/, 1], rounds: rounds, runs: runs, shops: {} }
+report = { ruby: RUBY_DESCRIPTION, cores: Etc.nprocessors,
+load_before: Etc.respond_to?(:getloadavg) ? Etc.getloadavg : `uptime`[/averages?: (.*)/, 1], rounds:, runs:, shops: {} }
 %w[local world].each do |shop|
   path = "build/#{shop}.sqlite3"
   system("bundle", "exec", "ruby", "seed.rb", path, shop, exception: true)
@@ -49,7 +50,7 @@ report = { ruby: RUBY_DESCRIPTION, cores: Etc.nprocessors, load_before: Etc.resp
     times = wall[name]
     puts format("| %s | %.3f s | %.3f s | %.3f to %.3f s |", name, median(times), median(cpu[name]), times.min, times.max)
   end
-  report[:shops][shop] = { sqlite: sqlite, ids: ids, wall: wall, cpu: cpu }
+  report[:shops][shop] = { sqlite:, ids:, wall:, cpu: }
 end
 report[:load_after] = `uptime`[/averages?: (.*)/, 1]
 File.write("build/results.json", JSON.pretty_generate(report))
