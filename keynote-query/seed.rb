@@ -30,14 +30,14 @@ SQL
 lines = 0
 db.transaction do
   customer = db.prepare("INSERT INTO customers (country) VALUES (?)")
-  CUSTOMERS.times { customer.execute(countries.sample(random: random)) }
+  CUSTOMERS.times { customer.execute(countries.sample(random:)) }
   product = db.prepare("INSERT INTO products (category) VALUES (?)")
-  PRODUCTS.times { product.execute(categories.sample(random: random)) }
+  PRODUCTS.times { product.execute(categories.sample(random:)) }
   order = db.prepare("INSERT INTO orders (customer_id, status, placed_at) VALUES (?, ?, ?)")
   line = db.prepare("INSERT INTO line_items (order_id, product_id) VALUES (?, ?)")
   1.upto(ORDERS) do |id|
     placed_at = Time.at(now - random.rand(YEAR), random.rand(1_000_000)).utc.strftime("%Y-%m-%d %H:%M:%S.%6N")
-    order.execute(random.rand(1..CUSTOMERS), STATUSES.sample(random: random), placed_at)
+    order.execute(random.rand(1..CUSTOMERS), STATUSES.sample(random:), placed_at)
     random.rand(1..5).times do
       line.execute(id, random.rand(1..PRODUCTS))
       lines += 1

@@ -24,6 +24,7 @@ USER 1000:1000
 DOCKERFILE
 }
 
+# shellcheck disable=SC2068 # $all is a list of words
 for app in ${@:-$all}; do
   echo "== $app"
   case $app in

@@ -22,11 +22,11 @@ TARGETS = {
   "ractor" => ["once-campfire-ractor", "rb", %r{\A(app|lib|config)/.*\.rb\z}, %r{rich_text/entities\.rb\z}, %r{\Aapp/views/.*\.erb\z}],
   "road" => ["once-campfire-road", "rb", %r{\A(campfire/.*\.rb|bin/campfire\.rb)\z}, nil, %r{\Aviews/.*\.erb\z}],
   "rust" => ["once-campfire-rust", "rs", %r{\Acrates/[^/]+/(src/.*|build)\.rs\z},
-    %r{/(tests?|testdata|test_support|test-support)(/|\.rs\z)|_tests?\.rs\z|/(golden|vectors|fixtures|testing)\.rs\z|/(tables|approximations|word_ranges|translations_table)\.rs\z},
-    %r{\Acrates/views/templates/.*}],
-  "c" => ["once-campfire-c", "c", %r{\Asrc/.*\.[ch]\z}, %r{(marcel_tables|schema_sql)\.h\z}, nil]
+             %r{/(tests?|testdata|test_support|test-support)(/|\.rs\z)|_tests?\.rs\z|/(golden|vectors|fixtures|testing)\.rs\z|/(tables|approximations|word_ranges|translations_table)\.rs\z},
+             %r{\Acrates/views/templates/.*}],
+  "c" => ["once-campfire-c", "c", %r{\Asrc/.*\.[ch]\z}, /(marcel_tables|schema_sql)\.h\z/, nil]
 }.freeze
-SYNTAX = {"rs" => "askama"}.freeze
+SYNTAX = { "rs" => "askama" }.freeze
 PUBLISHED = {
   "rails" => ["0aa339d81e0501841e3f23f0dd6e9b2e06e6b60d", 4443, 1054], "rust" => ["6838ead05391bd287a3b0bdd14904d0a5b44ad8a", 29_784, 873],
   "c" => ["ddaafaff4ad1d263f4808dbd6d4718bea6d194aa", 94_816, 0]
@@ -60,6 +60,7 @@ end
 
 def lines(dir)
   return 0 if Dir.empty?(dir)
+
   out, status = Open3.capture2("cloc", "--by-file", "--skip-uniqueness", "--json", "--quiet", dir)
   abort "cloc failed" unless status.success?
   JSON.parse(out).fetch("SUM").fetch("code")
@@ -88,13 +89,15 @@ end
 if ARGV == ["--check"]
   PUBLISHED.each do |name, (revision, code, templates)|
     ours = count(name, revision)
-    puts format("%-6s code %6d, Basecamp %6d | templates %5d, Basecamp %5d | %+.1f%%", name, ours[0], code, ours[1], templates, 100.0 * (ours.sum - code - templates) / (code + templates))
+    puts format("%-6s code %6d, Basecamp %6d | templates %5d, Basecamp %5d | %+.1f%%", name, ours[0], code, ours[1], templates,
+      100.0 * (ours.sum - code - templates) / (code + templates))
   end
 else
   puts "| App | Commit | Code | Templates | Total |", "|---|---|---:|---:|---:|"
   TARGETS.each_key do |name|
     revision = name == "rails" ? PUBLISHED["rails"][0] : "HEAD"
     code, templates = count(name, revision)
-    puts "| #{name} | #{git("#{APPS}/#{TARGETS[name][0]}", "rev-parse", "--short=10", revision).strip} | #{code} | #{templates} | #{code + templates} |"
+    puts "| #{name} | #{git("#{APPS}/#{TARGETS[name][0]}", "rev-parse", "--short=10",
+      revision).strip} | #{code} | #{templates} | #{code + templates} |"
   end
 end
