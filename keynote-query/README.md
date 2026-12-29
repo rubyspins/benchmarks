@@ -13,30 +13,45 @@ ActiveRecord, Spinoff and Rust build an object or struct for each order. The `sq
 
 ## Run it
 
-Needs Ruby 4.0, Rust and SQLite from Homebrew, or `SQLITE=/its/prefix`. `SPINEL_ROOT`, a built checkout of [rubyspins/spinel](https://github.com/rubyspins/spinel) at `f2b03e82c3`, adds the native Spinoff program.
+Needs Ruby 4.0 or newer, Rust and SQLite from Homebrew, or `SQLITE=/its/prefix`. `SPINEL_ROOT`, a built checkout of [rubyspins/spinel](https://github.com/rubyspins/spinel) at `f2b03e82c3`, adds the native Spinoff program.
 
 ```sh
 SPINEL_ROOT=~/spinel ./build.sh
 ./run          # 5 rounds of 5,000 queries, each after 500 to warm up; the programs take turns
 ```
 
+`RUBIES` compares several in the same rounds. Give it to `build.sh` too:
+
+```sh
+export RUBIES="ruby --yjit,/opt/ruby-4.1/bin/ruby --yjit,/opt/ruby-4.1/bin/ruby --zjit"
+```
+
+It stops if a JIT is off. When `Gemfile.lock` names another Bundler than the Ruby has, `bundler/setup` restarts Ruby and drops flags from the command line, so `run` passes them in `RUBYOPT`.
+
 ## Results
 
-26 December 2026, Apple M1 Max, macOS 15.8, Ruby 4.0.10 with YJIT, ActiveRecord 8.1.4.1, Spinoff 0.14.0, `rusqlite` 0.37, SQLite 3.55.0. Seconds for 5,000 queries, the median of seven rounds (`./run 7`). Other apps were open (load average 5 to 13), so treat differences below a tenth as ties. [Every round](results/2026-12-26-m1-max.json).
+29 December 2026, Apple M1 Max, macOS 15.8, Ruby 4.0.10 and 4.1.0, ActiveRecord 8.1.4.1, Spinoff 0.14.0, `rusqlite` 0.37, SQLite 3.55.0. Seconds for 5,000 queries, the median of seven rounds (`./run 7`), at a load average of about 4. Treat differences below a tenth as ties. [Every round](results/2026-12-29-m1-max.json).
 
-| | `local` | `world` |
-| --- | ---: | ---: |
-| ActiveRecord | 0.82 | 2.26 |
-| Spinoff, as on the slide | 0.26 | 1.56 |
-| Spinoff, `.query` | 0.20 | 1.39 |
-| `sqlite3` gem, `execute` | 0.23 | 1.49 |
-| `sqlite3` gem, prepared | 0.16 | 1.35 |
-| Rust, `prepare` | 0.19 | 1.41 |
-| Rust, `prepare_cached` | 0.14 | 1.38 |
-| Spinoff native, as on the slide | 0.27 | 1.51 |
-| Spinoff native, `.query` | 0.18 | 1.41 |
+| `local` | 4.0 YJIT | 4.1 YJIT | 4.1 ZJIT |
+| --- | ---: | ---: | ---: |
+| ActiveRecord | 0.74 | 0.63 | 0.59 |
+| Spinoff, as on the slide | 0.25 | 0.23 | 0.23 |
+| Spinoff, `.query` | 0.19 | 0.19 | 0.19 |
+| `sqlite3` gem, `execute` | 0.21 | 0.22 | 0.21 |
+| `sqlite3` gem, prepared | 0.15 | 0.16 | 0.16 |
+| Rust, `prepare` / `prepare_cached` | 0.19 / 0.13 | | |
 
-- Written as on the slide, Spinoff takes a third of ActiveRecord's time in `local`. With `.query` it is level with Rust that prepares its query on every run.
-- **Rust that keeps its query prepared is the fastest here:** 0.14 s against 0.20 s for `.query`.
+| `world` | 4.0 YJIT | 4.1 YJIT | 4.1 ZJIT |
+| --- | ---: | ---: | ---: |
+| ActiveRecord | 1.82 | 1.69 | 1.66 |
+| Spinoff, as on the slide | 1.31 | 1.29 | 1.29 |
+| Spinoff, `.query` | 1.24 | 1.24 | 1.24 |
+| `sqlite3` gem, `execute` | 1.27 | 1.27 | 1.27 |
+| `sqlite3` gem, prepared | 1.21 | 1.21 | 1.22 |
+| Rust, `prepare` / `prepare_cached` | 1.24 / 1.18 | | |
+
+- **Ruby 4.1 helps ActiveRecord most:** 15% less time with YJIT and 20% with ZJIT in `local`. Spinoff and the plain gem stay about where they were.
+- Written as on the slide, Spinoff takes a third of ActiveRecord's time on Ruby 4.0 and 38% on 4.1 with ZJIT. With `.query` it is level with Rust that prepares its query on every run.
+- **Rust that keeps its query prepared is the fastest here:** 0.13 s against 0.19 s for `.query`.
 - In `world` SQLite does most of the work, so all but ActiveRecord are close to a tie.
-- Compiling Spinoff changes little: the time goes to SQLite and to calls into it.
+- Compiling Spinoff with Spinel changed little in [the run of 26 December](results/2026-12-26-m1-max.json), on Ruby 4.0 and a busier Mac: 0.27 s as on the slide and 0.18 s with `.query`, against 0.26 s and 0.20 s on Ruby.
