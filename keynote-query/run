@@ -1,5 +1,6 @@
 #!/usr/bin/env ruby
 # Runs every program in turn, ROUNDS times, and prints the median of each: ./run [ROUNDS] [RUNS]
+# RUBIES compares several: RUBIES="ruby --yjit,/opt/ruby-4.1/bin/ruby --zjit" ./run
 # Stops if two programs disagree on the orders or on SQLite's version.
 require "etc"
 require "json"
@@ -7,13 +8,24 @@ require "json"
 Dir.chdir(__dir__)
 rounds = (ARGV[0] || 5).to_i
 runs = (ARGV[1] || 5000).to_i
-ruby = %w[bundle exec ruby --yjit]
-programs = [
-  ["ActiveRecord", *ruby, "rails.rb"],
-  ["Spinoff, as on the slide", *ruby, "spinoff.rb", "slide"],
-  ["Spinoff, `.query`", *ruby, "spinoff.rb", "query"],
-  ["`sqlite3` gem, `execute`", *ruby, "raw.rb", "execute"],
-  ["`sqlite3` gem, prepared", *ruby, "raw.rb", "prepared"],
+# Flags go through RUBYOPT: when the lockfile names another Bundler, bundler/setup restarts Ruby without them.
+rubies = ENV.fetch("RUBIES", "ruby --yjit").split(",").map do |ruby|
+  path, *flags = ruby.split
+  [{ "RUBYOPT" => flags.join(" ") }, path]
+end
+versions = rubies.to_h { |ruby| [ruby, IO.popen([*ruby, "jit.rb"], &:read).strip] }
+versions.each { |ruby, version| abort "The JIT is off: #{ruby} #{version}" unless version.match?(/\+[YZ]JIT/) }
+programs = rubies.flat_map do |ruby|
+  label = rubies.one? ? "" : " (#{versions[ruby][/\d+\.\d+/]} #{versions[ruby][/YJIT|ZJIT/]})"
+  [
+    ["ActiveRecord#{label}", *ruby, "rails.rb"],
+    ["Spinoff, as on the slide#{label}", *ruby, "spinoff.rb", "slide"],
+    ["Spinoff, `.query`#{label}", *ruby, "spinoff.rb", "query"],
+    ["`sqlite3` gem, `execute`#{label}", *ruby, "raw.rb", "execute"],
+    ["`sqlite3` gem, prepared#{label}", *ruby, "raw.rb", "prepared"]
+  ]
+end
+programs += [
   ["Rust, `prepare`", "rust/target/release/keynote-query", "prepare"],
   ["Rust, `prepare_cached`", "rust/target/release/keynote-query", "cached"]
 ]
@@ -24,7 +36,7 @@ end
 
 def median(list) = list.sort[list.length / 2]
 
-report = { ruby: RUBY_DESCRIPTION, cores: Etc.nprocessors,
+report = { rubies: versions.values, cores: Etc.nprocessors,
 load_before: Etc.respond_to?(:getloadavg) ? Etc.getloadavg : `uptime`[/averages?: (.*)/, 1], rounds:, runs:, shops: {} }
 %w[local world].each do |shop|
   path = "build/#{shop}.sqlite3"
