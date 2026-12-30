@@ -36,48 +36,58 @@ Metrics/AbcSize:
   Exclude:
     - 'bin/loc'
     - 'bin/vps'
+    - 'jobs/lib/manifest.rb'
+    - 'jobs/lib/metrics.rb'
+    - 'jobs/lib/reconcile.rb'
+    - 'jobs/run'
+    - 'jobs/workloads/spin_jobs_runner.rb'
+
+# Configuration parameters: CountBlocks, CountModifierForms, Max.
+Metrics/BlockNesting:
+  Exclude:
+    - 'jobs/lib/services.rb'
+    - 'jobs/workloads/spin_jobs_runner.rb'
+    - 'jobs/workloads/spin_kick_runner.rb'
 
 # Configuration parameters: AllowedMethods, AllowedPatterns, Max.
 Metrics/CyclomaticComplexity:
   Exclude:
     - 'bin/loc'
+    - 'jobs/lib/http_fixture.rb'
+    - 'jobs/lib/manifest.rb'
+    - 'jobs/lib/metrics.rb'
+    - 'jobs/lib/reconcile.rb'
+    - 'jobs/lib/services.rb'
+    - 'jobs/run'
 
 # Configuration parameters: CountComments, Max, CountAsOne, AllowedMethods, AllowedPatterns.
 Metrics/MethodLength:
   Exclude:
     - 'bin/loc'
     - 'bin/vps'
+    - 'jobs/lib/http_fixture.rb'
+    - 'jobs/lib/manifest.rb'
+    - 'jobs/lib/metrics.rb'
+    - 'jobs/lib/reconcile.rb'
+    - 'jobs/lib/services.rb'
+    - 'jobs/run'
+    - 'jobs/workloads/sidekiq_runner.rb'
+    - 'jobs/workloads/spin_jobs_runner.rb'
+    - 'jobs/workloads/spin_kick_runner.rb'
 
 # Configuration parameters: AllowedMethods, AllowedPatterns, Max.
 Metrics/PerceivedComplexity:
   Exclude:
     - 'bin/loc'
+    - 'jobs/lib/manifest.rb'
+    - 'jobs/lib/reconcile.rb'
+    - 'jobs/lib/services.rb'
+    - 'jobs/run'
 
 # Configuration parameters: MinSize.
 Performance/CollectionLiteralInLoop:
   Exclude:
     - 'bin/loc'
-
-# This cop supports unsafe autocorrection (--autocorrect-all).
-# Configuration parameters: EnforcedStyle.
-# SupportedStyles: always, always_true, never
-Style/FrozenStringLiteralComment:
-  Exclude:
-    - 'bin/loc'
-    - 'bin/report'
-    - 'bin/site'
-    - 'bin/vps'
-    - 'campfire/experiments/writer/patch.rb'
-    - 'campfire/experiments/writer/writer_lock.rb'
-    - 'keynote-query/Gemfile'
-    - 'keynote-query/lib_clock.rb'
-    - 'keynote-query/rails.rb'
-    - 'keynote-query/raw.rb'
-    - 'keynote-query/run'
-    - 'keynote-query/seed.rb'
-    - 'keynote-query/spinoff.rb'
-    - 'server12/road/Gemfile'
-    - 'server12/road/server.rb'
 
 # This cop supports unsafe autocorrection (--autocorrect-all).
 # Configuration parameters: AllowedReceivers.

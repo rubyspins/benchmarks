@@ -1,0 +1,55 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+# Installs the pinned Ruby gems and builds the Spinel, Rust and Go runners into jobs/build/.
+
+require "fileutils"
+require_relative "lib/tools"
+
+JOBS_DIR = __dir__
+BUILD_DIR = File.join(JOBS_DIR, "build")
+
+def run!(*cmd, chdir: JOBS_DIR, env: {})
+  puts "+ #{cmd.join(" ")}"
+  system(env, *cmd, chdir:, exception: true)
+end
+
+FileUtils.mkdir_p(BUILD_DIR)
+
+# 1. Ruby gems, in a bundle of their own
+ruby_dir = File.join(JOBS_DIR, "ruby")
+run!("bundle", "config", "set", "--local", "path", File.join(BUILD_DIR, "vendor/bundle"), chdir: ruby_dir)
+run!("bundle", "install", chdir: ruby_dir)
+
+# 2. Native spin-jobs and spin-kick
+if (spinel = JobsBench::Tools.spinel)
+  libpq = ["/opt/homebrew/opt/libpq", "/opt/homebrew/opt/postgresql@16"].find { |dir| Dir.exist?(dir) }
+  env = {}
+  if libpq
+    env["LIBRARY_PATH"] = [File.join(libpq, "lib"), ENV.fetch("LIBRARY_PATH", nil)].compact.join(":")
+    env["CPATH"] = [File.join(libpq, "include"), ENV.fetch("CPATH", nil)].compact.join(":")
+  end
+  spinoff = JobsBench::Tools.gem_lib("spin-off", "SPINOFF_LIB")
+  { "spin_jobs" => [JobsBench::Tools.gem_lib("spin-jobs", "SPIN_JOBS_LIB"), spinoff],
+    "spin_kick" => [JobsBench::Tools.gem_lib("spin-kick", "SPIN_KICK_LIB")] }.each do |name, libs|
+    run!(spinel, "--strict-require", "--no-inline-rbs", *libs.flat_map { |lib| ["-I", lib] },
+      File.join(JOBS_DIR, "workloads/#{name}_runner.rb"), "-o", File.join(BUILD_DIR, "#{name}_native"), env:)
+  end
+else
+  warn "Skipping the native builds: put spinel on PATH or set SPINEL_BIN."
+end
+
+# 3. Build Rust harness if present
+rust_dir = File.join(JOBS_DIR, "rust")
+run!("cargo", "build", "--release", chdir: rust_dir) if File.exist?(File.join(rust_dir, "Cargo.toml")) && system("command -v cargo >/dev/null 2>&1")
+
+# 4. Build Go harness if present
+go_dir = File.join(JOBS_DIR, "go")
+if File.exist?(File.join(go_dir, "go.mod")) && system("command -v go >/dev/null 2>&1")
+  run!("go", "build", "-o", File.join(BUILD_DIR, "go_jobs_runner"), ".", chdir: go_dir)
+end
+
+# 5. Run reconciler self-test
+run!("ruby", File.join(JOBS_DIR, "test/reconcile_test.rb"))
+
+puts "jobs/setup complete."

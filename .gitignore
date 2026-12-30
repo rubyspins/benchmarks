@@ -1,3 +1,7 @@
 .vps/
 .DS_Store
 Gemfile.lock
+jobs/build/
+jobs/ruby/.bundle/
+jobs/rust/target/
+results/*/jobs/rounds/

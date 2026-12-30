@@ -1,0 +1,19 @@
+ok   pool drained all 8 jobs: 8
+ok   every job ran once: 8
+ok   handlers overlapped concurrently: true
+ok   concurrency bounded at 4: true
+ok   8x40ms jobs completed under 250ms: true
+ok   pool.run completed 4 additional jobs: 12
+ok   pool.run stopped cleanly: false
+ok   pool handles SIGTERM: true
+ok   accepted crash workload: 8
+ok   deduplication before crash: 0
+ok   five workers hold one lease each: 5
+ok   three jobs remain unleased: 3
+ok   pool process was killed: 9
+ok   deduplication survives pool crash: 0
+ok   fresh pool recovers all jobs: 8
+ok   all recovered IDs observed once: ["c-1", "c-2", "c-3", "c-4", "c-5", "c-6", "c-7", "c-8"]
+ok   completed jobs remain deduplicated: 0
+ok   recovery leaves zero active leases: 0
+all pool checks pass
