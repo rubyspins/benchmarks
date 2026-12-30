@@ -20,17 +20,11 @@ require "digest"
 require "json"
 require "timeout"
 
-def mono_us
-  Process.clock_gettime(Process::CLOCK_MONOTONIC, :microsecond)
-end
+def mono_us = Process.clock_gettime(Process::CLOCK_MONOTONIC, :microsecond)
 
-def mono_s
-  Process.clock_gettime(Process::CLOCK_MONOTONIC)
-end
+def mono_s = Process.clock_gettime(Process::CLOCK_MONOTONIC)
 
-def real_ms
-  Process.clock_gettime(Process::CLOCK_REALTIME, :millisecond)
-end
+def real_ms = Process.clock_gettime(Process::CLOCK_REALTIME, :millisecond)
 
 def http_get(port, path)
   sock = TCPSocket.new("127.0.0.1", port)
@@ -49,9 +43,7 @@ def cpu_digest(input, rounds)
   cur
 end
 
-def write_kv(path, pairs)
-  File.open(path, "w") { |f| pairs.each { |k, v| f.puts("#{k}=#{v}") } }
-end
+def write_kv(path, pairs) = File.open(path, "w") { |f| pairs.each { |k, v| f.puts("#{k}=#{v}") } }
 
 mode = ARGV[0]
 redis_url = ARGV[1]
@@ -66,54 +58,60 @@ Sidekiq.configure_client do |config|
   config.redis = { url: redis_url, size: 16 }
 end
 
-$bench_mutex = Mutex.new
-$bench_completed = 0
-$bench_handler_us = 0
-$bench_comp_io = nil
-$bench_lat_io = nil
-$bench_http_port = 0
+# What the job classes, which Sidekiq creates itself, share with the script.
+module Bench
+  class << self
+    attr_accessor :mutex, :completed, :handler_us, :comp_io, :lat_io, :http_port, :last_completion, :ready, :release
+  end
+  self.mutex = Mutex.new
+  self.completed = 0
+  self.handler_us = 0
+  self.http_port = 0
+end
 
 class BenchNoopJob
   include Sidekiq::Job
+
   sidekiq_options retry: 3
 
   def perform(key)
     if key == "barrier"
-      $ready << true
-      $release.pop
+      Bench.ready << true
+      Bench.release.pop
       return
     end
     t0 = Process.clock_gettime(Process::CLOCK_MONOTONIC, :microsecond)
-    $bench_mutex.synchronize do
-      $bench_comp_io.puts(key)
-      $bench_completed += 1
-      $last_completion = mono_us
-      $bench_handler_us += (Process.clock_gettime(Process::CLOCK_MONOTONIC, :microsecond) - t0)
+    Bench.mutex.synchronize do
+      Bench.comp_io.puts(key)
+      Bench.completed += 1
+      Bench.last_completion = mono_us
+      Bench.handler_us += (Process.clock_gettime(Process::CLOCK_MONOTONIC, :microsecond) - t0)
     end
   end
 end
 
 class BenchMixedJob
   include Sidekiq::Job
+
   sidekiq_options retry: 3
 
   def perform(key, kind, enq_ms)
     t0 = Process.clock_gettime(Process::CLOCK_MONOTONIC, :microsecond)
     if kind == "notify"
-      http_get($bench_http_port, "/notify?ms=2")
+      http_get(Bench.http_port, "/notify?ms=2")
     elsif kind == "preview"
-      http_get($bench_http_port, "/preview?ms=15")
+      http_get(Bench.http_port, "/preview?ms=15")
       cpu_digest(key, 50)
     else
       cpu_digest(key, 20)
     end
     lat = real_ms - enq_ms.to_i
     lat = 0 if lat < 0
-    $bench_mutex.synchronize do
-      $bench_comp_io.puts(key)
-      $bench_lat_io.puts("#{key}\t#{lat}")
-      $bench_completed += 1
-      $bench_handler_us += (Process.clock_gettime(Process::CLOCK_MONOTONIC, :microsecond) - t0)
+    Bench.mutex.synchronize do
+      Bench.comp_io.puts(key)
+      Bench.lat_io.puts("#{key}\t#{lat}")
+      Bench.completed += 1
+      Bench.handler_us += (Process.clock_gettime(Process::CLOCK_MONOTONIC, :microsecond) - t0)
     end
   end
 end
@@ -132,7 +130,7 @@ case mode
 when "enqueue"
   count = (ARGV[3] || "1000").to_i
   style = ARGV[4] || "bulk"
-  acc_io = File.open(File.join(out_dir, "accepted.txt"), "w")
+  acc_io = File.new(File.join(out_dir, "accepted.txt"), "w")
   t0 = mono_us
   if style == "single"
     count.times do |i|
@@ -147,6 +145,7 @@ when "enqueue"
       stop = [i + batch, count].min
       args = (i...stop).map { |j| ["job-#{j}"] }
       raise "incomplete bulk enqueue" unless BenchNoopJob.perform_bulk(args).compact.size == args.size
+
       args.each { |a| acc_io.puts(a[0]) }
       i = stop
     end
@@ -154,24 +153,24 @@ when "enqueue"
   elapsed_us = mono_us - t0
   acc_io.close
   write_kv(File.join(out_dir, "run.kv"), [
-    ["mode", "enqueue"],
-    ["style", style],
-    ["count", count],
-    ["elapsed_ms", (elapsed_us / 1000.0).round(3)],
-    ["rate_per_sec", (count * 1_000_000.0 / [elapsed_us, 1].max).round(2)]
-  ])
+             %w[mode enqueue],
+             ["style", style],
+             ["count", count],
+             ["elapsed_ms", (elapsed_us / 1000.0).round(3)],
+             ["rate_per_sec", (count * 1_000_000.0 / [elapsed_us, 1].max).round(2)]
+           ])
 
 when "drain"
   count = (ARGV[3] || "1000").to_i
   concurrency = (ENV["SIDEKIQ_CONCURRENCY"] || "5").to_i
   # Hold one barrier job per worker so startup and the embedded 200ms sleep
   # cannot set a floor on measured drain time.
-  $ready = Queue.new
-  $release = Queue.new
+  Bench.ready = Queue.new
+  Bench.release = Queue.new
   concurrency.times { BenchNoopJob.perform_async("barrier") }
-  embed = start_embedded_sidekiq(redis_url, concurrency: concurrency)
-  Timeout.timeout(30) { concurrency.times { $ready.pop } }
-  acc_io = File.open(File.join(out_dir, "accepted.txt"), "w")
+  embed = start_embedded_sidekiq(redis_url, concurrency:)
+  Timeout.timeout(30) { concurrency.times { Bench.ready.pop } }
+  acc_io = File.new(File.join(out_dir, "accepted.txt"), "w")
   t_enq0 = mono_us
   batch = 500
   i = 0
@@ -179,43 +178,44 @@ when "drain"
     stop = [i + batch, count].min
     args = (i...stop).map { |j| ["job-#{j}"] }
     raise "incomplete bulk enqueue" unless BenchNoopJob.perform_bulk(args).compact.size == args.size
+
     args.each { |a| acc_io.puts(a[0]) }
     i = stop
   end
   enq_us = mono_us - t_enq0
   acc_io.close
 
-  $bench_comp_io = File.open(File.join(out_dir, "completions.txt"), "w")
-  $bench_completed = 0
-  $bench_handler_us = 0
+  Bench.comp_io = File.new(File.join(out_dir, "completions.txt"), "w")
+  Bench.completed = 0
+  Bench.handler_us = 0
 
   t0 = mono_us
-  concurrency.times { $release << true }
-  Timeout.timeout(900) { sleep 0.005 until $bench_mutex.synchronize { $bench_completed >= count } }
-  elapsed_us = $last_completion - t0
+  concurrency.times { Bench.release << true }
+  Timeout.timeout(900) { sleep 0.005 until Bench.mutex.synchronize { Bench.completed >= count } }
+  elapsed_us = Bench.last_completion - t0
   embed.stop
-  $bench_comp_io.close
+  Bench.comp_io.close
 
   # Check any remaining jobs in queue/retry/dead
   File.write(File.join(out_dir, "failed.txt"), "")
   File.write(File.join(out_dir, "outstanding.txt"), "")
-  storage_us = [elapsed_us - $bench_handler_us, 0].max
+  storage_us = [elapsed_us - Bench.handler_us, 0].max
   write_kv(File.join(out_dir, "run.kv"), [
-    ["mode", "drain"],
-    ["count", count],
-    ["completed", $bench_completed],
-    ["concurrency", concurrency],
-    ["enqueue_ms", (enq_us / 1000.0).round(3)],
-    ["elapsed_ms", (elapsed_us / 1000.0).round(3)],
-    ["rate_per_sec", ($bench_completed * 1_000_000.0 / [elapsed_us, 1].max).round(2)],
-    ["handler_ms", ($bench_handler_us / 1000.0).round(3)],
-    ["storage_wait_ms", (storage_us / 1000.0).round(3)]
-  ])
+             %w[mode drain],
+             ["count", count],
+             ["completed", Bench.completed],
+             ["concurrency", concurrency],
+             ["enqueue_ms", (enq_us / 1000.0).round(3)],
+             ["elapsed_ms", (elapsed_us / 1000.0).round(3)],
+             ["rate_per_sec", (Bench.completed * 1_000_000.0 / [elapsed_us, 1].max).round(2)],
+             ["handler_ms", (Bench.handler_us / 1000.0).round(3)],
+             ["storage_wait_ms", (storage_us / 1000.0).round(3)]
+           ])
 
 when "produce_mixed"
   count = (ARGV[3] || "100").to_i
   rate = (ARGV[4] || "50").to_f
-  acc_io = File.open(File.join(out_dir, "accepted.txt"), "w")
+  acc_io = File.new(File.join(out_dir, "accepted.txt"), "w")
   BenchMixedJob.perform_async("wake-0", "notify", real_ms)
   acc_io.puts("wake-0")
   acc_io.flush
@@ -227,7 +227,7 @@ when "produce_mixed"
     target = t0 + (i * interval_s)
     rem = target - mono_s
     sleep(rem) if rem > 0.001
-    kind = (i % 5 == 0) ? "preview" : "notify"
+    kind = i % 5 == 0 ? "preview" : "notify"
     key = "mix-#{i}"
     BenchMixedJob.perform_async(key, kind, real_ms)
     acc_io.puts(key)
@@ -235,40 +235,41 @@ when "produce_mixed"
   elapsed = mono_s - t0
   acc_io.close
   write_kv(File.join(out_dir, "producer.kv"), [
-    ["count", count + 1],
-    ["offered_rate", rate],
-    ["achieved_rate", (count / [elapsed, 0.001].max).round(2)],
-    ["producer_ms", (elapsed * 1000.0).round(3)]
-  ])
+             ["count", count + 1],
+             ["offered_rate", rate],
+             ["achieved_rate", (count / [elapsed, 0.001].max).round(2)],
+             ["producer_ms", (elapsed * 1000.0).round(3)]
+           ])
 
 when "work_mixed"
   expected = (ARGV[3] || "101").to_i
-  $bench_http_port = (ARGV[4] || "0").to_i
+  Bench.http_port = (ARGV[4] || "0").to_i
   worker_id = ARGV[6] || "w0"
   concurrency = (ENV["SIDEKIQ_CONCURRENCY"] || "5").to_i
-  $bench_comp_io = File.open(File.join(out_dir, "completions-#{worker_id}.txt"), "w")
-  $bench_lat_io = File.open(File.join(out_dir, "latencies-#{worker_id}.txt"), "w")
-  $bench_completed = 0
-  $bench_handler_us = 0
+  Bench.comp_io = File.new(File.join(out_dir, "completions-#{worker_id}.txt"), "w")
+  Bench.lat_io = File.new(File.join(out_dir, "latencies-#{worker_id}.txt"), "w")
+  Bench.completed = 0
+  Bench.handler_us = 0
 
   t0 = mono_us
-  embed = start_embedded_sidekiq(redis_url, concurrency: concurrency)
-  Timeout.timeout(300) { sleep 0.01 until $bench_completed >= expected }
+  embed = start_embedded_sidekiq(redis_url, concurrency:)
+  Timeout.timeout(300) { sleep 0.01 until Bench.completed >= expected }
   elapsed_us = mono_us - t0
   embed.stop
-  $bench_comp_io.close
-  $bench_lat_io.close
+  Bench.comp_io.close
+  Bench.lat_io.close
   write_kv(File.join(out_dir, "worker-#{worker_id}.kv"), [
-    ["completed", $bench_completed],
-    ["elapsed_ms", (elapsed_us / 1000.0).round(3)],
-    ["handler_ms", ($bench_handler_us / 1000.0).round(3)]
-  ])
+             ["completed", Bench.completed],
+             ["elapsed_ms", (elapsed_us / 1000.0).round(3)],
+             ["handler_ms", (Bench.handler_us / 1000.0).round(3)]
+           ])
 
 when "fault"
   # Each child runs a real Sidekiq processor. Record the side effect separately
   # from successful completion so a killed handler cannot count as a success.
   class CrashJob
     include Sidekiq::Job
+
     def perform(key, dir)
       File.write(File.join(dir, "started"), key)
       File.write(File.join(dir, "effects.txt"), "#{key}\n") if key == "after-effect"
@@ -280,6 +281,7 @@ when "fault"
   File.open(File.join(out_dir, "accepted.txt"), "w") do |io|
     %w[after-claim after-effect].each do |key|
       raise "enqueue failed" unless CrashJob.perform_async(key, out_dir)
+
       io.puts(key)
       io.flush
       pid = fork do
@@ -294,9 +296,9 @@ when "fault"
   queued = [Sidekiq::Queue.new, Sidekiq::RetrySet.new, Sidekiq::ScheduledSet.new].flat_map { |set| set.map { |job| job.args.first } }
   File.write(File.join(out_dir, "outstanding.txt"), queued.join("\n"))
   write_kv(File.join(out_dir, "run.kv"), [
-    ["mode", "fault"],
-    ["reliability_note", "SIGKILL inside Sidekiq OSS handlers before and after an effect"]
-  ])
+             ["mode", "fault"],
+             ["reliability_note", "SIGKILL inside Sidekiq OSS handlers before and after an effect"]
+           ])
 else
   abort "unknown mode: #{mode}"
 end

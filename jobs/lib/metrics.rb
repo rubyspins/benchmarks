@@ -5,13 +5,13 @@ require "etc"
 
 module JobsBench
   module Metrics
-    module_function
+    extend self
 
-    def percentile(values, p)
+    def percentile(values, percent)
       return nil if values.empty?
 
       sorted = values.sort
-      idx = ((p / 100.0) * (sorted.length - 1)).round
+      idx = ((percent / 100.0) * (sorted.length - 1)).round
       sorted[[idx, sorted.length - 1].min]
     end
 
@@ -27,34 +27,13 @@ module JobsBench
       clean = values.compact
       return nil if clean.empty?
 
-      [clean.min, clean.max]
+      clean.minmax
     end
 
     def ranges_overlap?(a, b)
       return true if a.nil? || b.nil?
 
       a[0] <= b[1] && b[0] <= a[1]
-    end
-
-    # Parse `ps -o pid=,rss=,time=` for a set of PIDs (macOS & Linux compatible).
-    # Returns { cpu_s: Float, rss_mb: Float } summed across all live PIDs in the set.
-    def sample_pids(pids)
-      live = pids.compact.map(&:to_i).select { |p| p > 0 }.uniq
-      return { cpu_s: 0.0, rss_mb: 0.0 } if live.empty?
-
-      out, _err, status = Open3.capture3("ps", "-o", "pid=,rss=,time=", "-p", live.join(","))
-      return { cpu_s: 0.0, rss_mb: 0.0 } unless status.success?
-
-      total_rss_kb = 0
-      total_cpu_s = 0.0
-      out.each_line do |line|
-        parts = line.strip.split
-        next if parts.size < 3
-
-        total_rss_kb += parts[1].to_i
-        total_cpu_s += parse_ps_time(parts[2])
-      end
-      { cpu_s: total_cpu_s, rss_mb: (total_rss_kb / 1024.0).round(2) }
     end
 
     # Collects all descendant PIDs of the given root PIDs (macOS & Linux).
@@ -106,8 +85,6 @@ module JobsBench
     # Background sampler that tracks peak total RSS and cumulative CPU delta
     # across a dynamic list of PIDs (e.g., DB + queue server + workers).
     class StackMonitor
-      attr_reader :peak_rss_mb, :last_cpu_s
-
       def initialize(interval_s: 0.3, &pid_provider)
         @interval_s = interval_s
         @pid_provider = pid_provider

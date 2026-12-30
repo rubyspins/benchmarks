@@ -7,7 +7,7 @@ require "time"
 
 module JobsBench
   module Manifest
-    module_function
+    extend self
 
     def capture(cmd)
       out, _err, st = Open3.capture3(*cmd)
@@ -24,9 +24,17 @@ module JobsBench
         os = "macOS #{capture(%w[sw_vers -productVersion])}"
       else
         cpus = capture(%w[nproc --all])&.to_i
-        mem_kb = File.read("/proc/meminfo")[/MemTotal:\s+(\d+)/, 1]&.to_i rescue nil
+        mem_kb = begin
+          File.read("/proc/meminfo")[/MemTotal:\s+(\d+)/, 1]&.to_i
+        rescue StandardError
+          nil
+        end
         mem_bytes = mem_kb ? mem_kb * 1024 : nil
-        cpu_model = File.read("/proc/cpuinfo")[/model name\s*:\s*(.+)/, 1]&.strip rescue nil
+        cpu_model = begin
+          File.read("/proc/cpuinfo")[/model name\s*:\s*(.+)/, 1]&.strip
+        rescue StandardError
+          nil
+        end
         os = capture(%w[uname -sr])
       end
       {
@@ -43,7 +51,7 @@ module JobsBench
       {
         "ruby" => RUBY_DESCRIPTION,
         "yjit_available" => defined?(RubyVM::YJIT) ? true : false,
-        "yjit_enabled" => (defined?(RubyVM::YJIT) && RubyVM::YJIT.enabled?) ? true : false,
+        "yjit_enabled" => defined?(RubyVM::YJIT) && RubyVM::YJIT.enabled?,
         "spinel" => spinel_bin ? capture([spinel_bin, "--version"]) : capture(%w[spinel --version]),
         "rustc" => capture(%w[rustc --version]),
         "go" => capture(%w[go version]),
@@ -59,7 +67,7 @@ module JobsBench
         "suite" => suite,
         "recorded_at_utc" => Time.now.utc.iso8601,
         "host" => host_info,
-        "tools" => tool_versions(spinel_bin: spinel_bin),
+        "tools" => tool_versions(spinel_bin:),
         "pinned_versions" => versions,
         "run_config" => run_config
       }

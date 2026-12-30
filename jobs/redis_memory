@@ -2,16 +2,15 @@
 # frozen_string_literal: true
 
 # Compare Redis allocations at equal depth, independent of runner RSS and AOF forks.
-# jobs/redis_memory COUNT OLD_LIB NEW_LIB
+# jobs/redis_memory COUNT
 require "json"
-require_relative "lib/services"
+require_relative "lib/tools"
 
 count = Integer(ARGV.fetch(0))
-abort "usage: jobs/redis_memory COUNT OLD_LIB NEW_LIB" unless count.positive? && ARGV.length == 3
+abort "usage: jobs/redis_memory COUNT" unless count.positive? && ARGV.length == 1
 runner = File.join(__dir__, "workloads/spin_kick_runner.rb")
 commands = {
-  "before" => ["ruby", "-I", File.absolute_path(ARGV[1]), runner],
-  "after" => ["ruby", "-I", File.absolute_path(ARGV[2]), runner],
+  "spin-kick" => ["bundle", "exec", "ruby", "-I", JobsBench::Tools.gem_lib("spin-kick", "SPIN_KICK_LIB"), runner],
   "sidekiq" => ["bundle", "exec", "ruby", File.join(__dir__, "workloads/sidekiq_runner.rb")]
 }
 
@@ -21,9 +20,7 @@ def redis(service, *args)
   out
 end
 
-def used(service)
-  Integer(redis(service, "INFO", "memory")[/^used_memory:(\d+)/, 1])
-end
+def used(service) = Integer(redis(service, "INFO", "memory")[/^used_memory:(\d+)/, 1])
 
 measurements = commands.map do |name, command|
   service = JobsBench::Services::RedisService.new
@@ -32,12 +29,12 @@ measurements = commands.map do |name, command|
     initial = used(service)
     Dir.mktmpdir do |dir|
       system(*JobsBench::Services.stack_prefix, *command, "enqueue", service.url, dir, count.to_s, "bulk",
-             chdir: File.join(__dir__, "ruby"), out: $stderr, exception: true)
+        chdir: File.join(__dir__, "ruby"), out: $stderr, exception: true)
     end
     depth = Integer(redis(service, "LLEN", name == "sidekiq" ? "queue:default" : "bench_sk:ready"))
     abort "unexpected backlog" unless depth == count
     final = used(service)
-    { system: name, depth: depth, empty_bytes: initial, loaded_bytes: final, bytes_per_job: (final - initial).fdiv(depth).round(2) }
+    { system: name, depth:, empty_bytes: initial, loaded_bytes: final, bytes_per_job: (final - initial).fdiv(depth).round(2) }
   ensure
     service.stop
   end

@@ -31,7 +31,11 @@ module JobsBench
           Thread.new(client) do |sock|
             handle(sock)
           ensure
-            sock.close rescue nil
+            begin
+              sock.close
+            rescue StandardError
+              nil
+            end
           end
         end
       end
@@ -40,7 +44,11 @@ module JobsBench
 
     def stop
       @stopping = true
-      @server.close rescue nil
+      begin
+        @server.close
+      rescue StandardError
+        nil
+      end
       @accept_thread&.join(1)
     end
 
@@ -63,11 +71,9 @@ module JobsBench
         break if line == "\r\n" || line == "\n"
       end
 
-      path = req.split(" ")[1] || "/"
+      path = req.split[1] || "/"
       delay_ms = 0
-      if path =~ /[?&]ms=(\d+)/
-        delay_ms = Regexp.last_match(1).to_i
-      end
+      delay_ms = Regexp.last_match(1).to_i if path =~ /[?&]ms=(\d+)/
       sleep(delay_ms / 1000.0) if delay_ms > 0
 
       body = "ok:#{delay_ms}"
@@ -80,10 +86,16 @@ end
 
 if $PROGRAM_NAME == __FILE__
   port = (ARGV[0] || 0).to_i
-  fixture = JobsBench::HttpFixture.new(port: port).start
+  fixture = JobsBench::HttpFixture.new(port:).start
   $stdout.sync = true
   puts fixture.port
-  Signal.trap("TERM") { fixture.stop; exit 0 }
-  Signal.trap("INT") { fixture.stop; exit 0 }
+  Signal.trap("TERM") do
+    fixture.stop
+    exit 0
+  end
+  Signal.trap("INT") do
+    fixture.stop
+    exit 0
+  end
   sleep
 end

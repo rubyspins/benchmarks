@@ -16,17 +16,11 @@ require "spin_kick/pool"
 require "socket"
 require "digest"
 
-def mono_us
-  Process.clock_gettime(Process::CLOCK_MONOTONIC, :microsecond)
-end
+def mono_us = Process.clock_gettime(Process::CLOCK_MONOTONIC, :microsecond)
 
-def mono_s
-  Process.clock_gettime(Process::CLOCK_MONOTONIC)
-end
+def mono_s = Process.clock_gettime(Process::CLOCK_MONOTONIC)
 
-def real_ms
-  Process.clock_gettime(Process::CLOCK_REALTIME, :millisecond)
-end
+def real_ms = Process.clock_gettime(Process::CLOCK_REALTIME, :millisecond)
 
 def http_get(port, path)
   sock = TCPSocket.new("127.0.0.1", port)
@@ -58,8 +52,8 @@ end
 class NoopHandler
   attr_reader :handler_us, :count
 
-  def initialize(comp_io, concurrent = false)
-    @mutex = concurrent ? Mutex.new : nil
+  def initialize(comp_io, mutex)
+    @mutex = mutex
     @comp_io = comp_io
     @handler_us = 0
     @count = 0
@@ -76,10 +70,10 @@ class NoopHandler
 
   private
 
-  def record(job, t0)
+  def record(job, started)
     @comp_io.puts(job.key)
     @count += 1
-    @handler_us += (mono_us - t0)
+    @handler_us += (mono_us - started)
   end
 end
 
@@ -131,6 +125,7 @@ class FaultHandler
     elsif job.payload == "permanent"
       raise SpinKick::Permanent, "bad input"
     end
+
     unless @seen_effects[job.key]
       @seen_effects[job.key] = true
       @effects_io.puts(job.key)
@@ -166,10 +161,11 @@ end
 redis = SpinKick.connect(redis_url)
 queue = SpinKick::Queue.new(redis, namespace: "bench_sk")
 
-if mode == "enqueue"
+case mode
+when "enqueue"
   count = (ARGV[3] || "1000").to_i
   style = ARGV[4] || "bulk"
-  acc_io = File.open(File.join(out_dir, "accepted.txt"), "w")
+  acc_io = File.new(File.join(out_dir, "accepted.txt"), "w")
   t0 = mono_us
   if style == "single"
     i = 0
@@ -196,22 +192,23 @@ if mode == "enqueue"
         j += 1
       end
       raise "incomplete bulk enqueue" unless queue.enqueue_many("noop", keys, payloads) == keys.length
+
       i = stop
     end
   end
   elapsed_us = mono_us - t0
   acc_io.close
   write_kv(File.join(out_dir, "run.kv"), [
-    ["mode", "enqueue"],
-    ["style", style],
-    ["count", count],
-    ["elapsed_ms", (elapsed_us / 1000.0).round(3)],
-    ["rate_per_sec", (count * 1_000_000.0 / (elapsed_us > 0 ? elapsed_us : 1)).round(2)]
-  ])
-elsif mode == "drain"
+             %w[mode enqueue],
+             ["style", style],
+             ["count", count],
+             ["elapsed_ms", (elapsed_us / 1000.0).round(3)],
+             ["rate_per_sec", (count * 1_000_000.0 / (elapsed_us > 0 ? elapsed_us : 1)).round(2)]
+           ])
+when "drain"
   count = (ARGV[3] || "1000").to_i
   batch_size = (ENV["SPIN_KICK_BATCH"] || "16").to_i
-  acc_io = File.open(File.join(out_dir, "accepted.txt"), "w")
+  acc_io = File.new(File.join(out_dir, "accepted.txt"), "w")
   t_enq0 = mono_us
   batch = 500
   i = 0
@@ -229,19 +226,21 @@ elsif mode == "drain"
       j += 1
     end
     raise "incomplete bulk enqueue" unless queue.enqueue_many("noop", keys, payloads) == keys.length
+
     i = stop
   end
   enq_us = mono_us - t_enq0
   acc_io.close
 
-  comp_io = File.open(File.join(out_dir, "completions.txt"), "w")
+  comp_io = File.new(File.join(out_dir, "completions.txt"), "w")
   workers = (ENV["SPIN_KICK_WORKERS"] || "0").to_i
-  handler = NoopHandler.new(comp_io, workers > 0)
+  handler = NoopHandler.new(comp_io, workers > 0 ? Mutex.new : nil)
   registry = SpinKick::Registry.new.register("noop", handler)
   worker = SpinKick::Worker.new(queue, registry)
   t0 = mono_us
   if workers > 0
     raise "pool drains require batch size one" unless batch_size == 1
+
     pool = SpinKick::Pool.new(redis_url, registry, namespace: queue.namespace, concurrency: workers)
     raise "pool drain count mismatch" unless pool.drain(count) == count
   elsif batch_size == 1
@@ -250,6 +249,7 @@ elsif mode == "drain"
     loop do
       claimed = queue.claim_batch(batch_size, 60_000)
       break if claimed.empty?
+
       k = 0
       while k < claimed.length
         handler.perform(claimed[k])
@@ -264,20 +264,20 @@ elsif mode == "drain"
   storage_us = elapsed_us - handler.handler_us
   storage_us = 0 if storage_us < 0
   write_kv(File.join(out_dir, "run.kv"), [
-    ["mode", "drain"],
-    ["count", count],
-    ["completed", handler.count],
-    ["concurrency", workers > 0 ? workers : 1],
-    ["enqueue_ms", (enq_us / 1000.0).round(3)],
-    ["elapsed_ms", (elapsed_us / 1000.0).round(3)],
-    ["rate_per_sec", (handler.count * 1_000_000.0 / (elapsed_us > 0 ? elapsed_us : 1)).round(2)],
-    ["handler_ms", (handler.handler_us / 1000.0).round(3)],
-    ["storage_wait_ms", (storage_us / 1000.0).round(3)]
-  ])
-elsif mode == "produce_mixed"
+             %w[mode drain],
+             ["count", count],
+             ["completed", handler.count],
+             ["concurrency", workers > 0 ? workers : 1],
+             ["enqueue_ms", (enq_us / 1000.0).round(3)],
+             ["elapsed_ms", (elapsed_us / 1000.0).round(3)],
+             ["rate_per_sec", (handler.count * 1_000_000.0 / (elapsed_us > 0 ? elapsed_us : 1)).round(2)],
+             ["handler_ms", (handler.handler_us / 1000.0).round(3)],
+             ["storage_wait_ms", (storage_us / 1000.0).round(3)]
+           ])
+when "produce_mixed"
   count = (ARGV[3] || "60").to_i
   rate = (ARGV[4] || "40").to_f
-  acc_io = File.open(File.join(out_dir, "accepted.txt"), "w")
+  acc_io = File.new(File.join(out_dir, "accepted.txt"), "w")
   queue.enqueue("wake-0", "mixed", "notify|#{real_ms}")
   acc_io.puts("wake-0")
   acc_io.flush
@@ -290,7 +290,7 @@ elsif mode == "produce_mixed"
     target = t0 + (i * interval_s)
     rem = target - mono_s
     sleep(rem) if rem > 0.001
-    kind = (i % 5 == 0) ? "preview" : "notify"
+    kind = i % 5 == 0 ? "preview" : "notify"
     key = "mix-#{i}"
     queue.enqueue(key, "mixed", "#{kind}|#{real_ms}")
     acc_io.puts(key)
@@ -299,21 +299,21 @@ elsif mode == "produce_mixed"
   elapsed = mono_s - t0
   acc_io.close
   write_kv(File.join(out_dir, "producer.kv"), [
-    ["count", count + 1],
-    ["offered_rate", rate],
-    ["achieved_rate", (count / (elapsed > 0.001 ? elapsed : 0.001)).round(2)],
-    ["producer_ms", (elapsed * 1000.0).round(3)]
-  ])
-elsif mode == "work_mixed"
+             ["count", count + 1],
+             ["offered_rate", rate],
+             ["achieved_rate", (count / (elapsed > 0.001 ? elapsed : 0.001)).round(2)],
+             ["producer_ms", (elapsed * 1000.0).round(3)]
+           ])
+when "work_mixed"
   expected = (ARGV[3] || "61").to_i
   http_port = (ARGV[4] || "0").to_i
   poll_ms = (ARGV[5] || "50").to_i
   worker_id = ARGV[6] || "w0"
-  comp_io = File.open(File.join(out_dir, "completions-#{worker_id}.txt"), "w")
-  lat_io = File.open(File.join(out_dir, "latencies-#{worker_id}.txt"), "w")
+  comp_io = File.new(File.join(out_dir, "completions-#{worker_id}.txt"), "w")
+  lat_io = File.new(File.join(out_dir, "latencies-#{worker_id}.txt"), "w")
   handler = MixedHandler.new(comp_io, lat_io, http_port)
   reg = SpinKick::Registry.new.register("mixed", handler)
-  worker = SpinKick::Worker.new(queue, reg, poll_ms: poll_ms)
+  worker = SpinKick::Worker.new(queue, reg, poll_ms:)
 
   t0 = mono_us
   stop_flag = File.join(out_dir, "stop.flag")
@@ -335,14 +335,14 @@ elsif mode == "work_mixed"
   comp_io.close
   lat_io.close
   write_kv(File.join(out_dir, "worker-#{worker_id}.kv"), [
-    ["completed", handler.count],
-    ["elapsed_ms", (elapsed_us / 1000.0).round(3)],
-    ["handler_ms", (handler.handler_us / 1000.0).round(3)]
-  ])
-elsif mode == "fault"
-  acc_io = File.open(File.join(out_dir, "accepted.txt"), "w")
-  comp_io = File.open(File.join(out_dir, "completions.txt"), "w")
-  effects_io = File.open(File.join(out_dir, "effects.txt"), "w")
+             ["completed", handler.count],
+             ["elapsed_ms", (elapsed_us / 1000.0).round(3)],
+             ["handler_ms", (handler.handler_us / 1000.0).round(3)]
+           ])
+when "fault"
+  acc_io = File.new(File.join(out_dir, "accepted.txt"), "w")
+  comp_io = File.new(File.join(out_dir, "completions.txt"), "w")
+  effects_io = File.new(File.join(out_dir, "effects.txt"), "w")
 
   keys = %w[f-ok-1 f-ok-2 f-ok-3 f-ok-4 f-ok-5 f-ok-6 f-retry f-perm]
   payloads = %w[ok ok ok ok ok ok retry_once permanent]
@@ -366,7 +366,7 @@ elsif mode == "fault"
   live = SpinKick::Queue.new(redis, namespace: "bench_sk_fault")
   survivor = SpinKick::Worker.new(live, reg, lease_ms: 500)
   rec_us = 0
-  ["after-claim", "after-effect"].each do |key|
+  %w[after-claim after-effect].each do |key|
     live.enqueue(key, "fault", key)
     acc_io.puts(key)
     acc_io.flush
@@ -385,10 +385,12 @@ elsif mode == "fault"
     end
     _, status = Process.wait2(pid)
     raise "crash point not reached" unless status.termsig == 9
+
     seen[key] = true if key == "after-effect"
     started = mono_us
     while survivor.work_once == :idle
       raise "abandoned job not recovered" if mono_us - started > 5_000_000
+
       sleep 0.005
     end
     elapsed = mono_us - started
@@ -403,17 +405,18 @@ elsif mode == "fault"
   fresh = q.claim(500)
   stale_rejected = !q.finish(stale)
   raise "lease fencing failed" unless stale_rejected && q.finish(fresh)
+
   comp_io.puts("paused")
   effects_io.puts("paused")
   comp_io.close
   effects_io.close
   dump_queue_states(q, out_dir)
   write_kv(File.join(out_dir, "run.kv"), [
-    ["mode", "fault"],
-    ["stale_rejected", stale_rejected],
-    ["recovery_ms", (rec_us / 1000.0).round(3)],
-    ["reliability_note", "SIGKILL, max recovery including 500 ms lease, plus retry and fencing probes"]
-  ])
+             ["mode", "fault"],
+             ["stale_rejected", stale_rejected],
+             ["recovery_ms", (rec_us / 1000.0).round(3)],
+             ["reliability_note", "SIGKILL, max recovery including 500 ms lease, plus retry and fencing probes"]
+           ])
 else
   warn "unknown mode: #{mode}"
   exit 1

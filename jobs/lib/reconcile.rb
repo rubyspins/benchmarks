@@ -80,26 +80,24 @@ module JobsBench
         effect_counts = Hash.new(0)
         effect_ids.each { |id| effect_counts[id.to_s] += 1 }
         completion_counts.each do |id, count|
-          if count > 1 && effect_counts[id] == 1
-            suppressed_duplicates += (count - 1)
-          end
+          suppressed_duplicates += (count - 1) if count > 1 && effect_counts[id] == 1
         end
       end
 
       ok = missing.empty? && unexpected.empty?
 
       Result.new(
-        ok: ok,
+        ok:,
         accepted: accepted_set.size,
         unique_completed: completion_counts.size,
         total_completions: completion_ids.size,
-        duplicate_executions: duplicate_executions,
+        duplicate_executions:,
         duplicate_ids: duplicate_ids.sort,
         failed: failed_set.size,
         outstanding: outstanding_set.size,
         missing: missing.sort,
         unexpected: unexpected.sort,
-        suppressed_duplicates: suppressed_duplicates
+        suppressed_duplicates:
       )
     end
 
@@ -111,11 +109,11 @@ module JobsBench
         s = line.strip
         next if s.empty?
 
-        if s.start_with?("{")
-          ids << JSON.parse(s).fetch("id").to_s
-        else
-          ids << s.split("\t", 2).first
-        end
+        ids << if s.start_with?("{")
+                 JSON.parse(s).fetch("id").to_s
+               else
+                 s.split("\t", 2).first
+               end
       end
       ids
     end

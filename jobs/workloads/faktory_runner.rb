@@ -11,13 +11,9 @@
 require "faktory"
 require "json"
 
-def mono_us
-  Process.clock_gettime(Process::CLOCK_MONOTONIC, :microsecond)
-end
+def mono_us = Process.clock_gettime(Process::CLOCK_MONOTONIC, :microsecond)
 
-def write_kv(path, pairs)
-  File.open(path, "w") { |f| pairs.each { |k, v| f.puts("#{k}=#{v}") } }
-end
+def write_kv(path, pairs) = File.open(path, "w") { |f| pairs.each { |k, v| f.puts("#{k}=#{v}") } }
 
 mode = ARGV[0]
 faktory_url = ARGV[1]
@@ -35,7 +31,7 @@ when "enqueue"
   count = (ARGV[3] || "1000").to_i
   style = ARGV[4] || "bulk"
   client = Faktory::Client.new(url: faktory_url)
-  acc_io = File.open(File.join(out_dir, "accepted.txt"), "w")
+  acc_io = File.new(File.join(out_dir, "accepted.txt"), "w")
   t0 = mono_us
   if style == "single"
     count.times do |i|
@@ -54,17 +50,17 @@ when "enqueue"
   acc_io.close
   client.close
   write_kv(File.join(out_dir, "run.kv"), [
-    ["mode", "enqueue"],
-    ["style", style],
-    ["count", count],
-    ["elapsed_ms", (elapsed_us / 1000.0).round(3)],
-    ["rate_per_sec", (count * 1_000_000.0 / [elapsed_us, 1].max).round(2)]
-  ])
+             %w[mode enqueue],
+             ["style", style],
+             ["count", count],
+             ["elapsed_ms", (elapsed_us / 1000.0).round(3)],
+             ["rate_per_sec", (count * 1_000_000.0 / [elapsed_us, 1].max).round(2)]
+           ])
 
 when "drain"
   count = (ARGV[3] || "1000").to_i
   client = Faktory::Client.new(url: faktory_url)
-  acc_io = File.open(File.join(out_dir, "accepted.txt"), "w")
+  acc_io = File.new(File.join(out_dir, "accepted.txt"), "w")
   t_enq0 = mono_us
   count.times do |j|
     key = "job-#{j}"
@@ -74,7 +70,7 @@ when "drain"
   enq_us = mono_us - t_enq0
   acc_io.close
 
-  comp_io = File.open(File.join(out_dir, "completions.txt"), "w")
+  comp_io = File.new(File.join(out_dir, "completions.txt"), "w")
   completed = 0
   handler_us = 0
   t0 = mono_us
@@ -95,15 +91,15 @@ when "drain"
   File.write(File.join(out_dir, "outstanding.txt"), "")
   storage_us = [elapsed_us - handler_us, 0].max
   write_kv(File.join(out_dir, "run.kv"), [
-    ["mode", "drain"],
-    ["count", count],
-    ["completed", completed],
-    ["enqueue_ms", (enq_us / 1000.0).round(3)],
-    ["elapsed_ms", (elapsed_us / 1000.0).round(3)],
-    ["rate_per_sec", (completed * 1_000_000.0 / [elapsed_us, 1].max).round(2)],
-    ["handler_ms", (handler_us / 1000.0).round(3)],
-    ["storage_wait_ms", (storage_us / 1000.0).round(3)]
-  ])
+             %w[mode drain],
+             ["count", count],
+             ["completed", completed],
+             ["enqueue_ms", (enq_us / 1000.0).round(3)],
+             ["elapsed_ms", (elapsed_us / 1000.0).round(3)],
+             ["rate_per_sec", (completed * 1_000_000.0 / [elapsed_us, 1].max).round(2)],
+             ["handler_ms", (handler_us / 1000.0).round(3)],
+             ["storage_wait_ms", (storage_us / 1000.0).round(3)]
+           ])
 else
   warn "unsupported mode for faktory_runner: #{mode}"
   exit 1

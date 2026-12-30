@@ -2,17 +2,18 @@
 # frozen_string_literal: true
 
 # Reproducible jobs benchmark orchestrator.
-# Saves manifest.json and raw round JSONs under benchmarks/results/<label>/jobs/
+# Saves manifest.json and raw round JSONs under results/<label>/jobs/
 # and reconciles every run outside the queue.
 #
 # Usage:
-#   jobs/run <label> [--suite smoke|baseline|compare|fault|full] [--systems a,b] [--rounds 3]
+#   jobs/run <label> [--suite smoke|spin-jobs|compare|fault|full] [--systems a,b] [--rounds 3]
 #                    [--drain-count 10000] [--enqueue-count 50000] [--mixed-count 100]
 
 require "fileutils"
 require "json"
 require "open3"
 require "optparse"
+require "timeout"
 require "tmpdir"
 
 require_relative "lib/reconcile"
@@ -20,6 +21,7 @@ require_relative "lib/metrics"
 require_relative "lib/services"
 require_relative "lib/manifest"
 require_relative "lib/http_fixture"
+require_relative "lib/tools"
 
 JOBS_DIR = __dir__
 BUILD_DIR = File.join(JOBS_DIR, "build")
@@ -35,7 +37,7 @@ options = {
   enqueue_count: 500,
   mixed_count: 40,
   mixed_rate: 40.0,
-  poll_ms: 20,
+  poll_ms: 1000,
   spin_kick_workers: Integer(ENV.fetch("SPIN_KICK_WORKERS", "0")),
   concurrency: Integer(ENV.fetch("SIDEKIQ_CONCURRENCY", "5")),
   redis_persistence: "aof-everysec",
@@ -44,7 +46,7 @@ options = {
 
 parser = OptionParser.new do |o|
   o.banner = "Usage: jobs/run <label> [options]"
-  o.on("--suite NAME", "smoke, baseline, fault, compare, full") { |v| options[:suite] = v }
+  o.on("--suite NAME", "smoke, spin-jobs, fault, compare, full") { |v| options[:suite] = v }
   o.on("--systems LIST", "Comma-separated system IDs") { |v| options[:systems] = v.split(",") }
   o.on("--workloads LIST", "Comma-separated workloads: enqueue_single,enqueue_bulk,drain,mixed,fault") { |v| options[:workloads] = v.split(",") }
   o.on("--rounds N", Integer) { |v| options[:rounds] = v }
@@ -62,10 +64,12 @@ parser.parse!(ARGV)
 
 label = ARGV.shift || abort(parser.banner)
 abort "invalid run label" unless label.match?(/\A[a-zA-Z0-9_-]+\z/)
-abort "invalid suite" unless %w[smoke baseline compare full fault].include?(options[:suite])
+abort "invalid suite" unless %w[smoke spin-jobs compare full fault].include?(options[:suite])
 abort "invalid workload" unless (Array(options[:workloads]) - %w[drain enqueue_bulk enqueue_single mixed fault]).empty?
 abort "invalid persistence mode" unless %w[none rdb aof-everysec aof-always].include?(options[:redis_persistence])
-abort "counts and concurrency must be positive" unless %i[concurrency rounds drain_count enqueue_count mixed_count].all? { |key| options[key].positive? }
+abort "counts and concurrency must be positive" unless %i[concurrency rounds drain_count enqueue_count mixed_count].all? do |key|
+  options[key].positive?
+end
 abort "invalid warmup or mixed rate" unless [0, 1].include?(options[:warmup]) && options[:mixed_rate].positive?
 batch = Integer(ENV.fetch("SPIN_KICK_BATCH", "16"), 10)
 abort "SPIN_KICK_BATCH must be positive" unless batch.positive?
@@ -79,23 +83,6 @@ rounds_dir = File.join(out_root, "rounds")
 abort "use a fresh run label" if Dir.exist?(rounds_dir)
 FileUtils.mkdir_p(rounds_dir)
 
-def find_spinoff_lib
-  return ENV["SPINOFF_LIB"] if ENV["SPINOFF_LIB"] && Dir.exist?(ENV["SPINOFF_LIB"])
-
-  File.join(Gem::Specification.find_by_name("spin-off").full_gem_path, "lib")
-end
-
-def find_spinel_bin
-  return ENV["SPINEL_BIN"] if ENV["SPINEL_BIN"] && File.executable?(ENV["SPINEL_BIN"])
-
-  [
-    File.expand_path("../../toolchains/spinel-2026.12.22.1/bin/spinel", JOBS_DIR),
-    File.expand_path("../../toolchains/spinel-sync-1225/bin/spinel", JOBS_DIR),
-    File.expand_path("../../toolchains/spinel/bin/spinel", JOBS_DIR),
-    JobsBench::Services.executable("spinel").to_s
-  ].find { |p| !p.empty? && File.executable?(p) }
-end
-
 def parse_kv(path)
   return {} unless File.exist?(path)
 
@@ -104,13 +91,14 @@ def parse_kv(path)
     k, v = line.strip.split("=", 2)
     next unless k && v
 
-    h[k] = if v == "true"
+    h[k] = case v
+           when "true"
              true
-           elsif v == "false"
+           when "false"
              false
-           elsif v =~ /\A-?\d+\z/
+           when /\A-?\d+\z/
              v.to_i
-           elsif v =~ /\A-?\d+\.\d+\z/
+           when /\A-?\d+\.\d+\z/
              v.to_f
            else
              v
@@ -122,7 +110,7 @@ end
 def read_latencies(dir)
   lats = []
   wake = nil
-  Dir[File.join(dir, "latencies*.txt")].sort.each do |f|
+  Dir[File.join(dir, "latencies*.txt")].each do |f|
     File.foreach(f) do |line|
       parts = line.strip.split("\t")
       if parts.size == 2
@@ -139,7 +127,7 @@ end
 
 def merge_files(glob_pattern, dest_path)
   File.open(dest_path, "w") do |out|
-    Dir[glob_pattern].sort.each do |f|
+    Dir[glob_pattern].each do |f|
       next if File.expand_path(f) == File.expand_path(dest_path)
 
       File.foreach(f) { |l| out.write(l) }
@@ -147,41 +135,36 @@ def merge_files(glob_pattern, dest_path)
   end
 end
 
-SPINOFF_LIB = find_spinoff_lib
-SPINEL_BIN = find_spinel_bin
-BASELINE_LIB = File.join(BUILD_DIR, "spin-jobs-baseline/lib")
-CANDIDATE_LIB = ENV.fetch("SPIN_JOBS_LIB", File.expand_path("../../.worktrees/spin-jobs-perf/lib", JOBS_DIR))
-SPIN_KICK_LIB = ENV.fetch("SPIN_KICK_LIB", File.expand_path("../../spin-kick/lib", JOBS_DIR))
-BASELINE_NATIVE = File.join(BUILD_DIR, "spin_jobs_baseline_native")
-CANDIDATE_NATIVE = File.join(BUILD_DIR, "spin_jobs_candidate_native")
+SPINEL_BIN = JobsBench::Tools.spinel
+SPINOFF_LIB = JobsBench::Tools.gem_lib("spin-off", "SPINOFF_LIB")
+SPIN_JOBS_LIB = JobsBench::Tools.gem_lib("spin-jobs", "SPIN_JOBS_LIB")
+SPIN_KICK_LIB = JobsBench::Tools.gem_lib("spin-kick", "SPIN_KICK_LIB")
+SPIN_JOBS_NATIVE = ENV.fetch("SPIN_JOBS_NATIVE", File.join(BUILD_DIR, "spin_jobs_native"))
 SPIN_KICK_NATIVE = ENV.fetch("SPIN_KICK_NATIVE", File.join(BUILD_DIR, "spin_kick_native"))
 GO_RUNNER = File.join(BUILD_DIR, "go_jobs_runner")
 RUST_RUNNER = File.join(JOBS_DIR, "rust/target/release/apalis-bench")
 
+def cruby(script, *libs)
+  { cmd: ["bundle", "exec", "ruby", *libs.flat_map { |lib| ["-I", lib] }, File.join(JOBS_DIR, "workloads", script)],
+    chdir: File.join(JOBS_DIR, "ruby") }
+end
+
 def system_cmd_for(sys_id)
   case sys_id
-  when "spin-jobs-v0.3-sqlite-cruby"
-    { cmd: ["ruby", "-I", BASELINE_LIB, "-I", SPINOFF_LIB, File.join(JOBS_DIR, "workloads/spin_jobs_runner.rb")], backend: :sqlite, kind: :spin_jobs }
-  when "spin-jobs-v0.3-sqlite-native"
-    { cmd: [BASELINE_NATIVE], backend: :sqlite, kind: :spin_jobs }
-  when "spin-jobs-v0.3-pg-cruby"
-    { cmd: ["ruby", "-I", BASELINE_LIB, "-I", SPINOFF_LIB, File.join(JOBS_DIR, "workloads/spin_jobs_runner.rb")], backend: :postgres, kind: :spin_jobs }
-  when "spin-jobs-v0.3-pg-native"
-    { cmd: [BASELINE_NATIVE], backend: :postgres, kind: :spin_jobs }
-  when "spin-jobs-opt-sqlite-cruby"
-    { cmd: ["ruby", "-I", CANDIDATE_LIB, "-I", SPINOFF_LIB, File.join(JOBS_DIR, "workloads/spin_jobs_runner.rb")], backend: :sqlite, kind: :spin_jobs }
-  when "spin-jobs-opt-sqlite-native"
-    { cmd: [CANDIDATE_NATIVE], backend: :sqlite, kind: :spin_jobs }
-  when "spin-jobs-opt-pg-cruby"
-    { cmd: ["ruby", "-I", CANDIDATE_LIB, "-I", SPINOFF_LIB, File.join(JOBS_DIR, "workloads/spin_jobs_runner.rb")], backend: :postgres, kind: :spin_jobs }
-  when "spin-jobs-opt-pg-native"
-    { cmd: [CANDIDATE_NATIVE], backend: :postgres, kind: :spin_jobs }
+  when "spin-jobs-sqlite-cruby"
+    { **cruby("spin_jobs_runner.rb", SPIN_JOBS_LIB, SPINOFF_LIB), backend: :sqlite, kind: :spin_jobs }
+  when "spin-jobs-sqlite-native"
+    { cmd: [SPIN_JOBS_NATIVE], backend: :sqlite, kind: :spin_jobs }
+  when "spin-jobs-pg-cruby"
+    { **cruby("spin_jobs_runner.rb", SPIN_JOBS_LIB, SPINOFF_LIB), backend: :postgres, kind: :spin_jobs }
+  when "spin-jobs-pg-native"
+    { cmd: [SPIN_JOBS_NATIVE], backend: :postgres, kind: :spin_jobs }
   when "sidekiq-oss-redis"
-    { cmd: ["bundle", "exec", "ruby", File.join(JOBS_DIR, "workloads/sidekiq_runner.rb")], chdir: File.join(JOBS_DIR, "ruby"), backend: :redis, kind: :sidekiq }
+    { **cruby("sidekiq_runner.rb"), backend: :redis, kind: :sidekiq }
   when "faktory-ruby"
-    { cmd: ["bundle", "exec", "ruby", File.join(JOBS_DIR, "workloads/faktory_runner.rb")], chdir: File.join(JOBS_DIR, "ruby"), backend: :faktory, kind: :faktory, supported: %w[enqueue_single drain] }
+    { **cruby("faktory_runner.rb"), backend: :faktory, kind: :faktory, supported: %w[enqueue_single drain] }
   when "spin-kick-cruby"
-    { cmd: ["ruby", "-I", SPIN_KICK_LIB, File.join(JOBS_DIR, "workloads/spin_kick_runner.rb")], backend: :redis, kind: :spin_kick }
+    { **cruby("spin_kick_runner.rb", SPIN_KICK_LIB), backend: :redis, kind: :spin_kick }
   when "spin-kick-native"
     { cmd: [SPIN_KICK_NATIVE], backend: :redis, kind: :spin_kick }
   when "apalis-sqlite"
@@ -225,7 +208,7 @@ def run_subprocess_monitored(cmd, service_pids:, chdir: nil)
     monitor.start
     t0 = Process.clock_gettime(Process::CLOCK_MONOTONIC)
     begin
-      opts = chdir ? { chdir: chdir } : {}
+      opts = chdir ? { chdir: } : {}
       system("python3", File.join(JOBS_DIR, "lib/measure.py"), usage_file, *cmd, **opts, exception: true)
     ensure
       elapsed = Process.clock_gettime(Process::CLOCK_MONOTONIC) - t0
@@ -269,11 +252,12 @@ def run_workload(sys_id, workload, round_idx, options, http_fixture)
         count = style == "single" ? [options[:enqueue_count], 2000].min : options[:enqueue_count]
         stack = run_subprocess_monitored(
           cmd_base + ["enqueue", db_spec, work_dir, count.to_s, style],
-          service_pids: svc.pids, chdir: chdir
+          service_pids: svc.pids, chdir:
         )
         kv = parse_kv(File.join(work_dir, "run.kv"))
         accepted = JobsBench::Reconciler.read_id_log(File.join(work_dir, "accepted.txt"))
         raise "enqueue count mismatch" unless accepted.length == count && accepted.uniq.length == count
+
         rec = { "ok" => true, "accepted" => accepted.uniq.size, "missing" => count - accepted.uniq.size }
         return {
           "system" => sys_id, "workload" => "enqueue", "style" => style, "round" => round_idx,
@@ -285,7 +269,7 @@ def run_workload(sys_id, workload, round_idx, options, http_fixture)
         count = options[:drain_count]
         stack = run_subprocess_monitored(
           cmd_base + ["drain", db_spec, work_dir, count.to_s, options[:poll_ms].to_s],
-          service_pids: svc.pids, chdir: chdir
+          service_pids: svc.pids, chdir:
         )
         kv = parse_kv(File.join(work_dir, "run.kv"))
         rec = JobsBench::Reconciler.reconcile_files(
@@ -294,8 +278,10 @@ def run_workload(sys_id, workload, round_idx, options, http_fixture)
           failed_path: File.join(work_dir, "failed.txt"),
           outstanding_path: File.join(work_dir, "outstanding.txt")
         )
-        raise "drain did not complete every ID exactly once" unless rec.ok && rec.accepted == count &&
-          rec.unique_completed == count && rec.total_completions == count && rec.failed.zero? && rec.outstanding.zero?
+        complete = rec.ok && [rec.accepted, rec.unique_completed, rec.total_completions].all?(count) &&
+                   rec.failed.zero? && rec.outstanding.zero?
+        raise "drain did not complete every ID exactly once" unless complete
+
         kv["rate_per_sec"] = (rec.unique_completed * 1000.0 / kv.fetch("elapsed_ms")).round(2) if kv["elapsed_ms"].to_f > 0
         cpu = stack["stack_cpu_s"].to_f
         j_per_cpu = spec_info[:backend] != :faktory && cpu >= 0.1 ? (rec.unique_completed / cpu).round(2) : nil
@@ -311,7 +297,7 @@ def run_workload(sys_id, workload, round_idx, options, http_fixture)
         count = options[:mixed_count]
         rate = options[:mixed_rate]
         expected = count + 1
-        spawn_opts = chdir ? { chdir: chdir } : {}
+        spawn_opts = chdir ? { chdir: } : {}
         worker_pid = nil
         prod_pid = nil
         monitor = JobsBench::Metrics::StackMonitor.new(interval_s: 0.1) do
@@ -333,13 +319,21 @@ def run_workload(sys_id, workload, round_idx, options, http_fixture)
           raise "producer failed (#{prod_st.exitstatus})" unless prod_st.success?
 
           File.write(File.join(work_dir, "stop.flag"), "done\n")
-          _, worker_st = Process.wait2(worker_pid)
+          _, worker_st = Timeout.timeout(60) { Process.wait2(worker_pid) }
           worker_pid = nil
           raise "worker failed (#{worker_st.exitstatus})" unless worker_st.success?
         ensure
           [worker_pid, prod_pid].compact.each do |pid|
-            Process.kill("KILL", pid) rescue nil
-            Process.wait(pid) rescue nil
+            begin
+              Process.kill("KILL", pid)
+            rescue StandardError
+              nil
+            end
+            begin
+              Process.wait(pid)
+            rescue StandardError
+              nil
+            end
           end
           stack = monitor.stop
         end
@@ -351,6 +345,7 @@ def run_workload(sys_id, workload, round_idx, options, http_fixture)
           outstanding_path: File.join(work_dir, "outstanding.txt")
         )
         raise "mixed job reconciliation failed" unless rec.ok && rec.unique_completed == expected && rec.total_completions == expected
+
         lats, wake = read_latencies(work_dir)
         prod_kv = parse_kv(File.join(work_dir, "producer.kv"))
         worker_kv = parse_kv(File.join(work_dir, "worker-w0.kv"))
@@ -370,7 +365,7 @@ def run_workload(sys_id, workload, round_idx, options, http_fixture)
       when "fault"
         stack = run_subprocess_monitored(
           cmd_base + ["fault", db_spec, work_dir],
-          service_pids: svc.pids, chdir: chdir
+          service_pids: svc.pids, chdir:
         )
         kv = parse_kv(File.join(work_dir, "run.kv"))
         rec = JobsBench::Reconciler.reconcile_files(
@@ -380,11 +375,12 @@ def run_workload(sys_id, workload, round_idx, options, http_fixture)
           outstanding_path: File.join(work_dir, "outstanding.txt"),
           effects_path: File.join(work_dir, "effects.txt")
         )
-        if [:spin_jobs, :spin_kick].include?(spec_info[:kind])
-          raise "fault recovery failed for #{sys_id}" unless rec.ok && rec.accepted == 11 &&
-            rec.outstanding.zero? && rec.failed == 1 && rec.unique_completed == 10 &&
-            rec.suppressed_duplicates == 1 && kv["stale_rejected"] == true
+        if %i[spin_jobs spin_kick].include?(spec_info[:kind]) && !(rec.ok && rec.accepted == 11 &&
+                                                             rec.outstanding.zero? && rec.failed == 1 && rec.unique_completed == 10 &&
+                                                             rec.suppressed_duplicates == 1 && kv["stale_rejected"] == true)
+          raise "fault recovery failed for #{sys_id}"
         end
+
         return {
           "system" => sys_id, "workload" => "fault", "round" => round_idx,
           "placement" => svc.placement, "persistence" => svc.persistence,
@@ -397,35 +393,32 @@ def run_workload(sys_id, workload, round_idx, options, http_fixture)
   end
 end
 
+spin_jobs = %w[spin-jobs-sqlite-cruby spin-jobs-sqlite-native spin-jobs-pg-cruby spin-jobs-pg-native]
 default_systems = case options[:suite]
-                  when "smoke" then %w[spin-jobs-v0.3-sqlite-cruby spin-jobs-v0.3-sqlite-native]
-                  when "baseline", "full"
-                    %w[
-                      spin-jobs-v0.3-sqlite-cruby spin-jobs-v0.3-sqlite-native
-                      spin-jobs-v0.3-pg-cruby spin-jobs-v0.3-pg-native
-                      sidekiq-oss-redis
+                  when "smoke" then %w[spin-jobs-sqlite-cruby spin-jobs-sqlite-native]
+                  when "spin-jobs" then spin_jobs
+                  when "compare" then %w[spin-kick-cruby spin-kick-native sidekiq-oss-redis spin-jobs-sqlite-native spin-jobs-pg-native]
+                  when "fault" then %w[spin-jobs-sqlite-cruby spin-jobs-pg-cruby sidekiq-oss-redis]
+                  when "full"
+                    spin_jobs + %w[
+                      spin-kick-cruby spin-kick-native sidekiq-oss-redis
                       apalis-sqlite apalis-postgres apalis-redis
                       river-postgres river-sqlite asynq-redis
                       faktory-ruby
                     ]
-                  when "compare" then %w[spin-kick-cruby spin-kick-native sidekiq-oss-redis spin-jobs-opt-sqlite-native spin-jobs-opt-pg-native]
-                  when "fault" then %w[spin-jobs-v0.3-sqlite-cruby spin-jobs-v0.3-pg-cruby sidekiq-oss-redis]
-                  else %w[spin-jobs-v0.3-sqlite-cruby]
                   end
-
-default_systems += %w[spin-jobs-opt-sqlite-native spin-jobs-opt-pg-native spin-kick-native spin-kick-cruby] if options[:suite] == "full"
 systems = options[:systems] || default_systems
 workloads = options[:workloads] || case options[:suite]
-            when "smoke" then %w[drain fault]
-            when "fault" then %w[fault]
-            else %w[enqueue_single enqueue_bulk drain mixed fault]
-            end
+                                   when "smoke" then %w[drain fault]
+                                   when "fault" then %w[fault]
+                                   else %w[enqueue_single enqueue_bulk drain mixed fault]
+                                   end
 
 manifest = JobsBench::Manifest.build(
-  label: label,
+  label:,
   suite: options[:suite],
   versions: VERSIONS,
-  run_config: options.merge(systems: systems, workloads: workloads, stack_cpus: ENV["JOBS_STACK_CPUS"], spin_kick_batch: batch),
+  run_config: options.merge(systems:, workloads:, stack_cpus: ENV["JOBS_STACK_CPUS"], spin_kick_batch: batch),
   spinel_bin: SPINEL_BIN
 )
 File.write(File.join(out_root, "manifest.json"), JSON.pretty_generate(manifest))
@@ -433,7 +426,7 @@ File.write(File.join(out_root, "manifest.json"), JSON.pretty_generate(manifest))
 http_fixture = JobsBench::HttpFixture.new.start
 begin
   workloads.each do |wl|
-    num_rounds = (wl == "fault") ? 1 : options[:rounds]
+    num_rounds = wl == "fault" ? 1 : options[:rounds]
     # Warmup pass (not saved)
     if options[:warmup] > 0 && wl != "fault"
       systems.each do |sys_id|

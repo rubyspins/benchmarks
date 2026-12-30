@@ -10,11 +10,9 @@ module JobsBench
   # Manages disposable local database and queue services on ephemeral ports.
   # Every service runs in a fresh temporary directory and is torn down on stop.
   module Services
-    module_function
+    extend self
 
-    def stack_prefix
-      ENV["JOBS_STACK_CPUS"] ? ["taskset", "-c", ENV.fetch("JOBS_STACK_CPUS")] : []
-    end
+    def stack_prefix = ENV["JOBS_STACK_CPUS"] ? ["taskset", "-c", ENV.fetch("JOBS_STACK_CPUS")] : []
 
     def free_port
       server = TCPServer.new("127.0.0.1", 0)
@@ -25,7 +23,7 @@ module JobsBench
 
     def executable(name)
       ENV.fetch("PATH").split(File::PATH_SEPARATOR).map { |dir| File.join(dir, name) }
-         .find { |file| File.executable?(file) }
+        .find { |file| File.executable?(file) }
     end
 
     def pg_bin_dir
@@ -39,9 +37,7 @@ module JobsBench
       found || File.dirname(executable("initdb") || "initdb")
     end
 
-    def redis_server_bin
-      ENV["REDIS_SERVER"] || executable("redis-server").to_s
-    end
+    def redis_server_bin = ENV["REDIS_SERVER"] || executable("redis-server").to_s
 
     class SqliteService
       attr_reader :dir, :db_path
@@ -103,6 +99,7 @@ module JobsBench
         50.times do
           _, _, ready = Open3.capture3(pg_isready, "-h", "127.0.0.1", "-p", @port.to_s)
           break if ready.success?
+
           sleep 0.1
         end
 
@@ -123,12 +120,24 @@ module JobsBench
           begin
             Timeout.timeout(5) { Process.wait(@pid) }
           rescue StandardError
-            Process.kill("INT", @pid) rescue nil
+            begin
+              Process.kill("INT", @pid)
+            rescue StandardError
+              nil
+            end
             begin
               Timeout.timeout(2) { Process.wait(@pid) }
             rescue StandardError
-              Process.kill("KILL", @pid) rescue nil
-              Process.wait(@pid) rescue nil
+              begin
+                Process.kill("KILL", @pid)
+              rescue StandardError
+                nil
+              end
+              begin
+                Process.wait(@pid)
+              rescue StandardError
+                nil
+              end
             end
           end
           @pid = nil
@@ -165,43 +174,53 @@ module JobsBench
         ]
         case @persistence
         when "aof-everysec"
-          args.concat(["--appendonly", "yes", "--appendfsync", "everysec"])
+          args.push("--appendonly", "yes", "--appendfsync", "everysec")
         when "aof-always"
-          args.concat(["--appendonly", "yes", "--appendfsync", "always"])
+          args.push("--appendonly", "yes", "--appendfsync", "always")
         when "rdb"
-          args.concat(["--appendonly", "no", "--save", "60 1"])
+          args.push("--appendonly", "no", "--save", "60 1")
         else
-          args.concat(["--appendonly", "no"])
+          args.push("--appendonly", "no")
         end
 
         @pid = Process.spawn(*Services.stack_prefix, *args, out: @log_path, err: @log_path)
 
         50.times do
-          begin
-            s = TCPSocket.new("127.0.0.1", @port)
-            s.write("*1\r\n$4\r\nPING\r\n")
-            resp = s.gets
-            s.close
-            return self if resp&.start_with?("+PONG")
-          rescue SystemCallError
-            sleep 0.05
-          end
+          s = TCPSocket.new("127.0.0.1", @port)
+          s.write("*1\r\n$4\r\nPING\r\n")
+          resp = s.gets
+          s.close
+          return self if resp&.start_with?("+PONG")
+        rescue SystemCallError
+          sleep 0.05
         end
         raise "Redis did not respond on port #{@port}"
       end
 
       def pids = @pid ? [@pid] : []
       def placement = "local-loopback"
-      def persistence = @persistence
+      attr_reader :persistence
 
       def stop
         if @pid
-          Process.kill("TERM", @pid) rescue nil
+          begin
+            Process.kill("TERM", @pid)
+          rescue StandardError
+            nil
+          end
           begin
             Timeout.timeout(3) { Process.wait(@pid) }
           rescue StandardError
-            Process.kill("KILL", @pid) rescue nil
-            Process.wait(@pid) rescue nil
+            begin
+              Process.kill("KILL", @pid)
+            rescue StandardError
+              nil
+            end
+            begin
+              Process.wait(@pid)
+            rescue StandardError
+              nil
+            end
           end
           @pid = nil
         end
@@ -244,6 +263,7 @@ module JobsBench
           sleep 0.1
         end
         raise "faktory did not become ready on port #{@port}" unless ready
+
         self
       end
 

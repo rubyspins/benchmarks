@@ -1,13 +1,8 @@
 {
-  "spin_jobs_baseline": {
-    "repo": "https://github.com/rubyspins/spin-jobs.git",
-    "ref": "v0.3.1",
-    "note": "Pinned released SpinJobs baseline"
-  },
-  "spinoff": {
-    "version": "0.14.0"
-  },
   "ruby": {
+    "spin_jobs": "0.4.1",
+    "spin_kick": "0.2.0",
+    "spin_off": "0.17.0",
     "sidekiq": "8.1.8",
     "redis": "5.4.1",
     "redis_client": "0.32.0",
