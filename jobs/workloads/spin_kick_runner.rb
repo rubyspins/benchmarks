@@ -1,6 +1,4 @@
 #!/usr/bin/env ruby
-# frozen_string_literal: true
-
 # SpinKick benchmark runner — runs identically on CRuby and Spinel native.
 # Reliable at-least-once delivery with fencing claim tokens stays enabled throughout.
 #

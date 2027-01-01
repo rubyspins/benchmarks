@@ -1,6 +1,4 @@
 #!/usr/bin/env ruby
-# frozen_string_literal: true
-
 # Compare Redis allocations at equal depth, independent of runner RSS and AOF forks.
 # jobs/redis_memory COUNT
 require "json"
@@ -10,8 +8,8 @@ count = Integer(ARGV.fetch(0))
 abort "usage: jobs/redis_memory COUNT" unless count.positive? && ARGV.length == 1
 runner = File.join(__dir__, "workloads/spin_kick_runner.rb")
 commands = {
-  "spin-kick" => ["bundle", "exec", "ruby", "-I", JobsBench::Tools.gem_lib("spin-kick", "SPIN_KICK_LIB"), runner],
-  "sidekiq" => ["bundle", "exec", "ruby", File.join(__dir__, "workloads/sidekiq_runner.rb")]
+  "spin-kick" => ["bundle", "exec", "ruby", "--enable-frozen-string-literal", "-I", JobsBench::Tools.gem_lib("spin-kick", "SPIN_KICK_LIB"), runner],
+  "sidekiq" => ["bundle", "exec", "ruby", "--enable-frozen-string-literal", File.join(__dir__, "workloads/sidekiq_runner.rb")]
 }
 
 def redis(service, *args)

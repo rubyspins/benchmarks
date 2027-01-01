@@ -1,6 +1,4 @@
 #!/usr/bin/env ruby
-# frozen_string_literal: true
-
 # SpinJobs benchmark runner — runs identically on CRuby and Spinel native.
 #
 # Modes:

@@ -1,6 +1,4 @@
 #!/usr/bin/env ruby
-# frozen_string_literal: true
-
 # Regenerates Markdown comparison tables and profile breakdown from saved raw JSON results.
 # Usage: jobs/report <label>
 

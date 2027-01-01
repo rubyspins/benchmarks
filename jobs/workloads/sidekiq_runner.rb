@@ -1,6 +1,4 @@
 #!/usr/bin/env ruby
-# frozen_string_literal: true
-
 # Sidekiq OSS benchmark runner on Redis.
 # Uses Sidekiq::Client for enqueueing and Sidekiq::Capsule / Sidekiq::Embedded (Sidekiq 8)
 # or direct Sidekiq worker pool to run identical payloads and handler outcomes.

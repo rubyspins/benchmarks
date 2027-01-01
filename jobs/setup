@@ -1,6 +1,4 @@
 #!/usr/bin/env ruby
-# frozen_string_literal: true
-
 # Installs the pinned Ruby gems and builds the Spinel, Rust and Go runners into jobs/build/.
 
 require "fileutils"

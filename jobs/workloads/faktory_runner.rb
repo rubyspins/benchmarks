@@ -1,6 +1,4 @@
 #!/usr/bin/env ruby
-# frozen_string_literal: true
-
 # Faktory + Ruby worker benchmark runner (separate Faktory server configuration).
 #
 # Modes:
