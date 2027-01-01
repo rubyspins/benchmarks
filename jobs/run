@@ -1,6 +1,4 @@
 #!/usr/bin/env ruby
-# frozen_string_literal: true
-
 # Reproducible jobs benchmark orchestrator.
 # Saves manifest.json and raw round JSONs under results/<label>/jobs/
 # and reconciles every run outside the queue.
@@ -144,8 +142,9 @@ SPIN_KICK_NATIVE = ENV.fetch("SPIN_KICK_NATIVE", File.join(BUILD_DIR, "spin_kick
 GO_RUNNER = File.join(BUILD_DIR, "go_jobs_runner")
 RUST_RUNNER = File.join(JOBS_DIR, "rust/target/release/apalis-bench")
 
+# Ruby runs as Spinel compiles: with frozen literals, and for every system alike.
 def cruby(script, *libs)
-  { cmd: ["bundle", "exec", "ruby", *libs.flat_map { |lib| ["-I", lib] }, File.join(JOBS_DIR, "workloads", script)],
+  { cmd: ["bundle", "exec", "ruby", "--enable-frozen-string-literal", *libs.flat_map { |lib| ["-I", lib] }, File.join(JOBS_DIR, "workloads", script)],
     chdir: File.join(JOBS_DIR, "ruby") }
 end
 

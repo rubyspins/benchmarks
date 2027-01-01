@@ -3,4 +3,4 @@
 cd "$(dirname "$0")" || exit
 ulimit -Sn "$(ulimit -Hn)"
 export RUBY_YJIT_ENABLE=1 BIND=$HOST IDLE_TIMEOUT=75
-exec bundle exec ruby server.rb
+exec bundle exec ruby --enable-frozen-string-literal server.rb
